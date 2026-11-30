@@ -1,6 +1,6 @@
 {
- "name": "Gesto di Lab DeMazur",
- "short_name": "Gesto",
+ "name": "Gesto Pulse di Lab DeMazur",
+ "short_name": "Gesto Pulse",
  "description": "Schizzo e CAD per la penna. Studio DeMazur.",
  "lang": "it",
  "start_url": "./",

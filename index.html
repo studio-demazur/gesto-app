@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="claude:viewport-fit-sides" content="cover">
-<title>Gesto di Lab DeMazur</title>
+<title>Gesto Pulse di Lab DeMazur</title>
 <meta name="theme-color" content="#264E5D">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -843,7 +843,7 @@ try{const MOVE=[["lavagna-pref", "gesto.prefs"], ["lavagna-foglio", "gesto.sheet
   MOVE.forEach(([a,b])=>{const v=ls.getItem(a);if(v!=null){if(ls.getItem(b)==null)ls.setItem(b,v);ls.removeItem(a)}});
   Object.keys(ls).forEach(k=>PREFIX.forEach(([a,b])=>{if(k.startsWith(a)){const n=b+k.slice(a.length);if(ls.getItem(n)==null)ls.setItem(n,ls.getItem(k));ls.removeItem(k)}}))}catch(e){self.__re&&self.__re(e)}
 /* =====================================================================
-   Gesto di Lab DeMazur (già Linen, già Lavagna DeMazur). Tutto comincia da un gesto. · fase 5
+   Gesto Pulse di Lab DeMazur (già Linen, già Lavagna DeMazur). Tutto comincia da un gesto. · fase 5
    1 costanti e preferenze · 2 vista · 3 archivio · 4 tratti a mano · 5 indici spaziali
    6 entità CAD (geometria, stile, agganci) · 7 disegno a strati · 8 gomma
    9 raccolta punti (disegno CAD e trasformazioni) · 10 selezione · 11 ingresso
@@ -4157,7 +4157,7 @@ function pdfFinale(doc){
   let s=doc.output();
   try{
     const a='/Producer (',i=s.indexOf(a);
-    if(i>=0){const j=s.indexOf(')',i+a.length),nuovo='Gesto di Lab DeMazur',delta=nuovo.length-(j-i-a.length);
+    if(i>=0){const j=s.indexOf(')',i+a.length),nuovo='Gesto Pulse di Lab DeMazur',delta=nuovo.length-(j-i-a.length);
       s=s.slice(0,i+a.length)+nuovo+s.slice(j);
       const xi=s.lastIndexOf('\nxref\n'),ti=s.indexOf('trailer',xi);
       if(xi>=0&&ti>xi&&delta){
@@ -4233,12 +4233,12 @@ async function esportaPdf(){
   const m=12,piede=9,aw=pw-2*m,ah=ph-2*m-piede,d=den();
   let f=1/d;const inScala=R.w*f<=aw&&R.h*f<=ah;if(!inScala)f=Math.min(aw/R.w,ah/R.h);
   const ox=m+(aw-R.w*f)/2-R.x*f,oy=m+(ah-R.h*f)/2-R.y*f;
-  doc.setProperties({title:foglio().nome||'Foglio',author:(typeof autoreDoc==='function'?autoreDoc():''),creator:'Gesto di Lab DeMazur'});
+  doc.setProperties({title:foglio().nome||'Foglio',author:(typeof autoreDoc==='function'?autoreDoc():''),creator:'Gesto Pulse di Lab DeMazur'});
   doc.saveGraphicsState();doc.rect(m,m,aw,ah,null);doc.clip();doc.discardPath();
   pdfModello(doc,f,ox,oy,false);
   doc.restoreGraphicsState();
   const yb=ph-m;doc.setDrawColor(DMZ.sotto);doc.setLineWidth(0.25);doc.line(m,yb-4.5,pw-m,yb-4.5);
-  fSans(doc);doc.setFontSize(7.5);doc.setTextColor(DMZ.petrol);doc.text((typeof IDENT!=='undefined'&&IDENT&&IDENT.nome)||'Gesto di Lab DeMazur',m,yb);
+  fSans(doc);doc.setFontSize(7.5);doc.setTextColor(DMZ.petrol);doc.text((typeof IDENT!=='undefined'&&IDENT&&IDENT.nome)||'Gesto Pulse di Lab DeMazur',m,yb);
   doc.setTextColor(DMZ.totale);doc.text((foglio().nome||'Foglio')+' · '+(inScala?'scala 1:'+d:'fuori scala')+' · '+new Date().toLocaleDateString('it-IT'),pw-m,yb,{align:'right'});
   let blob;try{blob=pdfFinale(doc)}catch(e){notaEx('PDF non generato');return}
   await salvaFile(nomeFile('pdf'),blob);
@@ -4699,7 +4699,7 @@ async function stampaTavola(){
   let doc;try{doc=await nuovoPdf(G.W,G.H)}catch(e){notaEx('Libreria PDF non raggiungibile');return}
   await attendiImmagini();let logo=null;try{logo=await caricaLogo()}catch(e){self.__re&&self.__re(e)}
   const f=1/G.sc,tit=[c.elab,c.opera].filter(s=>(s||'').trim()).join(' — ')||t.nome||'Tavola';
-  doc.setProperties({title:tit,author:(typeof autoreDoc==='function'?autoreDoc():''),subject:[(c.cod||'').trim(),'scala 1:'+G.sc].filter(Boolean).join(' · '),creator:'Gesto di Lab DeMazur'});
+  doc.setProperties({title:tit,author:(typeof autoreDoc==='function'?autoreDoc():''),subject:[(c.cod||'').trim(),'scala 1:'+G.sc].filter(Boolean).join(' · '),creator:'Gesto Pulse di Lab DeMazur'});
   doc.saveGraphicsState();doc.rect(G.ax0,G.ay0,G.aw,G.ah,null);doc.clip();doc.discardPath();
   TAV_FILTRO=t;try{pdfModello(doc,f,G.ax0-G.mx0*f,G.ay0-G.my0*f,true)}finally{TAV_FILTRO=null}
   doc.restoreGraphicsState();
@@ -5507,7 +5507,7 @@ const AIUTO_CMD='Scrivi un comando · L linea · PL polilinea · REC rettangolo 
    IB6 nessun segno quando è tutto salvato; un avviso solo se il salvataggio non riesce. IB7 lo zoom compare mentre cambia. */
 const LOGO_SVG='<svg viewBox="0 0 512 512" aria-hidden="true" focusable="false"> <circle cx="256" cy="256" r="256" fill="#1E3F4C"/> <g class="sigla"><g class="respiro"><g transform="translate(256,256) scale(0.85) translate(-256,-256)"><g transform="translate(37.682,-6886.242) scale(24.41767)" fill="#FFFFFF" fill-rule="evenodd"> <path d="M 5.635,289.833 L 5.635,296.036 L 5.067,296.036 L 5.067,295.267 Q 4.705,295.707 4.252000000000001,295.929 Q 3.8040000000000007,296.15099999999995 3.2690000000000006,296.15099999999995 Q 2.319000000000001,296.15099999999995 1.6440000000000006,295.46399999999994 Q 0.9730000000000005,294.77299999999997 0.9730000000000005,293.78599999999994 Q 0.9730000000000005,292.81899999999996 1.6520000000000006,292.13199999999995 Q 2.3310000000000004,291.44499999999994 3.2850000000000006,291.44499999999994 Q 3.8360000000000007,291.44499999999994 4.281000000000001,291.6789999999999 Q 4.729000000000001,291.9129999999999 5.067,292.3819999999999 L 5.067,289.8319999999999 L 5.635,289.833 M 3.331,292.00100000000003 Q 2.85,292.00100000000003 2.442,292.24 Q 2.035,292.474 1.7920000000000003,292.902 Q 1.5530000000000004,293.33 1.5530000000000004,293.80699999999996 Q 1.5530000000000004,294.28 1.7960000000000003,294.71199999999993 Q 2.039,295.14399999999995 2.446,295.38699999999994 Q 2.857,295.6259999999999 3.326,295.6259999999999 Q 3.799,295.6259999999999 4.223,295.38699999999994 Q 4.647,295.14799999999997 4.873,294.74099999999993 Q 5.103000000000001,294.33399999999995 5.103000000000001,293.82399999999996 Q 5.103000000000001,293.04699999999997 4.589,292.52399999999994 Q 4.079000000000001,292.00199999999995 3.3300000000000005,292.00199999999995 L 3.331,292.00100000000003 M 14.538999999999998,288.781 Q 15.294999999999998,288.832 15.412999999999997,288.832 L 16.867999999999995,288.781 L 16.908999999999995,288.822 L 16.877999999999997,289.095 L 16.815999999999995,289.141 Q 16.764999999999997,289.146 16.558999999999994,289.16700000000003 Q 16.357999999999993,289.18800000000005 16.249999999999993,289.218 Q 16.141999999999992,289.249 16.074999999999992,289.331 Q 16.007999999999992,289.408 15.956999999999994,289.57300000000004 Q 15.910999999999994,289.732 15.827999999999992,290.16900000000004 L 15.107999999999993,294.30800000000005 Q 14.958999999999993,295.22800000000007 14.958999999999993,295.39300000000003 Q 14.958999999999993,295.54200000000003 15.045999999999992,295.60400000000004 Q 15.132999999999992,295.66600000000005 15.390999999999991,295.68600000000004 L 15.873999999999992,295.732 L 15.909999999999993,295.773 L 15.863999999999994,296.035 L 15.812999999999995,296.06600000000003 Q 15.005999999999997,296.035 14.233999999999995,296.035 Q 13.503999999999994,296.035 12.696999999999996,296.06600000000003 L 12.655999999999995,296.02500000000003 L 12.686999999999994,295.773 L 12.727999999999994,295.742 Q 13.293999999999993,295.66 13.406999999999993,295.629 Q 13.519999999999992,295.593 13.596999999999994,295.326 Q 13.678999999999995,295.059 13.843999999999994,294.076 L 14.234999999999992,291.793 L 14.527999999999992,289.885 Q 12.362999999999992,293.351 11.262999999999991,295.32 L 10.758999999999993,296.22499999999997 L 10.475999999999999,296.22499999999997 L 9.818000000000001,293.52 L 8.990000000000002,290.255 L 8.208000000000002,293.402 Q 7.791000000000001,295.11899999999997 7.791000000000001,295.366 Q 7.791000000000001,295.556 7.878000000000001,295.628 Q 7.971000000000001,295.695 8.618000000000002,295.731 L 8.664000000000001,295.772 L 8.628,296.024 L 8.587,296.065 Q 8.052,296.034 7.471000000000001,296.034 Q 6.885000000000001,296.034 6.376,296.065 L 6.335,296.024 L 6.356000000000001,295.772 L 6.407000000000001,295.731 Q 6.9060000000000015,295.674 6.988,295.577 Q 7.075,295.479 7.291000000000001,294.749 Q 7.507000000000001,294.014 7.831,292.8 L 8.427,290.548 Q 8.638000000000002,289.736 8.638000000000002,289.545 Q 8.638000000000002,289.262 8.355,289.216 Q 8.077000000000002,289.17 7.661000000000002,289.149 L 7.630000000000002,289.092 L 7.661000000000002,288.83 L 7.702000000000003,288.789 Q 8.494000000000003,288.82 8.905000000000001,288.82 Q 9.368000000000002,288.82 9.969000000000001,288.789 L 10.524000000000001,291.09299999999996 L 11.306000000000001,294.19399999999996 Q 11.738,293.49499999999995 11.830000000000002,293.34 L 13.830000000000002,289.98699999999997 L 14.538999999999998,288.781"/> </g> </g></g></g></svg>';
 document.querySelector('.bar').classList.add('nascosta');
-const logo=document.createElement('button');logo.id='logo';logo.title='Gesto di Lab DeMazur';logo.setAttribute('aria-expanded','false');logo.setAttribute('aria-label','Menu di Gesto');logo.innerHTML=LOGO_SVG;$('wrap').appendChild(logo);
+const logo=document.createElement('button');logo.id='logo';logo.title='Gesto Pulse di Lab DeMazur';logo.setAttribute('aria-expanded','false');logo.setAttribute('aria-label','Menu di Gesto Pulse');logo.innerHTML=LOGO_SVG;$('wrap').appendChild(logo);
 const lyAtt=document.createElement('button');lyAtt.id='lyAtt';lyAtt.title='Layer attivo';$('wrap').appendChild(lyAtt);
 const lm=document.createElement('div');lm.className='lmenu';lm.hidden=true;$('wrap').appendChild(lm);
 lm.innerHTML='<div class="lmT"><b>Gesto</b><span>Tutto comincia da un gesto</span></div><div class="lmR" id="lmF"></div><div class="lmR" id="lmS"></div><div class="lmR ic" id="lmA"></div><div class="lmR ic" id="lmB"></div>';
@@ -5743,7 +5743,7 @@ async function docTavola(t,doc){
   const s0=async function(t,doc){const G=tavGeo(t),c=t.cart||{};if(!doc)doc=await nuovoPdf(G.W,G.H);
   await attendiImmagini();let logo=null;try{logo=await caricaLogo()}catch(e){self.__re&&self.__re(e)}
   const f=1/G.sc,tit=[c.elab,c.opera].filter(s=>(s||'').trim()).join(' — ')||t.nome||'Tavola';
-  if(doc.setProperties)doc.setProperties({title:tit,author:(typeof autoreDoc==='function'?autoreDoc():''),subject:[(c.cod||'').trim(),'scala 1:'+G.sc].filter(Boolean).join(' · '),creator:'Gesto di Lab DeMazur'});
+  if(doc.setProperties)doc.setProperties({title:tit,author:(typeof autoreDoc==='function'?autoreDoc():''),subject:[(c.cod||'').trim(),'scala 1:'+G.sc].filter(Boolean).join(' · '),creator:'Gesto Pulse di Lab DeMazur'});
   TAV_FILTRO=t;try{
     finestre(t,G).forEach(fw=>{const g=finGeo(fw),ff=1/fw.sc;TAV_FILTRO=filtroFin(t,fw);doc.saveGraphicsState();doc.rect(fw.x,fw.y,fw.w,fw.h,null);doc.clip();doc.discardPath();pdfModello(doc,ff,fw.x-g.mx0*ff,fw.y-g.my0*ff,true);doc.restoreGraphicsState()});
     contornoTav(doc,G,t,logo);
@@ -6800,7 +6800,7 @@ setTimeout(aggSpazi,0);
    ID1 Gesto pubblico non porta l'identità dello Studio: niente logo, nomi, dati o metadati dello Studio nei cartigli e nei file.
    ID2 il cartiglio di base è neutro; ognuno vi mette il proprio logo e i propri dati.
    ID3 l'identità (nome, progettista, logo, logo vettoriale per il DXF) è un pacchetto che si carica una volta per dispositivo e resta solo lì, come firma e timbro.
-   ID4 ogni tavola porta una riga discreta «Realizzato con Gesto di Lab DeMazur». ID5 i disegni salvati non cambiano. */
+   ID4 ogni tavola porta una riga discreta «Realizzato con Gesto Pulse di Lab DeMazur». ID5 i disegni salvati non cambiano. */
 let IDENT=null;
 const ID_CHIAVE='identita';
 async function leggiIdent(){IDENT=await firmaGet(ID_CHIAVE);LOGO_VETT=IDENT&&IDENT.vett&&IDENT.vett.l?IDENT.vett:null;logoIdent=null;aggIdentUI()}
@@ -6813,7 +6813,7 @@ caricaLogo=function(){if(logoIdent)return logoIdent;const d=IDENT&&(IDENT.logo||
   return logoIdent=new Promise(ok=>{const i=new Image();i.onload=()=>ok({img:i,w:i.naturalWidth,h:i.naturalHeight});i.onerror=()=>ok(null);i.src=d})};
 const autoreDoc=()=>IDENT?[IDENT.prog,IDENT.nome].filter(Boolean).join(' · '):'';
 /* ID4: la riga del Lab sotto la cornice, a destra, anche nel DXF */
-const CREDITO='Realizzato con Gesto di Lab DeMazur';
+const CREDITO='Realizzato con Gesto Pulse di Lab DeMazur';
 contornoTav_FASI.add('s2');
 /* il pannello dell'identità: dal menu del logo e con il comando ID */
 const pI=document.createElement('section');pI.className='pan';pI.id='pIdent';pI.hidden=true;pI.setAttribute('aria-label','Identità');
@@ -6891,7 +6891,7 @@ function uuid7(){const b=new Uint8Array(16);crypto.getRandomValues(b);let t=Date
 /* DMZ-N01: nel .dmz nessun valore null; una chiave assente vale «non dichiarato» (B5) */
 const senzaNull=v=>Array.isArray(v)?v.map(senzaNull):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).filter(([,x])=>x!==null&&x!==undefined).map(([k,x])=>[k,senzaNull(x)])):v;
 function involucroDmz(o){const f=foglio();let u=f.uuid;if(!u){u=uuid7();fogliSet({uuid:u})}const c=senzaNull(o);delete c.formato;delete c.versione;
-  return {formato:'demazur',involucro:'2.0',documento:u,tipo:'gesto',nome:f.nome||'Foglio',app:'Gesto di Lab DeMazur',scritto:new Date().toISOString(),moduli:{gesto:{versione:1,richiesto:true,contenuto:c}}}}
+  return {formato:'demazur',involucro:'2.0',documento:u,tipo:'gesto',nome:f.nome||'Foglio',app:'Gesto Pulse di Lab DeMazur',scritto:new Date().toISOString(),moduli:{gesto:{versione:1,richiesto:true,contenuto:c}}}}
 function apriDmz(o){if(!o||o.formato!=='demazur'||!o.moduli)return o;const m=o.moduli.gesto;if(!m||!m.contenuto)return {};
   if(m.versione>1)return {formato:'gesto',versione:m.versione};return Object.assign({formato:'gesto',versione:1},m.contenuto,{_doc:o.documento})}
 /* ---------- 40. Finestre sulla carta (Impaginazione, passo 3: IP7–IP13, Vlad, 21.11.2026) ----------
@@ -7266,7 +7266,7 @@ function rendiScorc(){if(pS.hidden)return;const B=$('scB');B.textContent='';cons
   sez('Tasti e gesti');tab(R.tasti);sez('Comandi · sigla e Spazio');tab(R.comandi)}
 function fogliScorc(){const R=righeScorc(),esc=t=>String(t).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]);
   const tb=rr=>'<table>'+rr.map(([k,n])=>'<tr><td class="k">'+esc(k)+'</td><td>'+esc(n)+'</td></tr>').join('')+'</table>';
-  const html='<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><title>Gesto · scorciatoie</title><style>body{font:13px/1.45 Calibri,Carlito,"Segoe UI",sans-serif;color:#1A1A1A;margin:18mm 16mm;max-width:180mm}h1{font:600 20px Palatino,"Palatino Linotype",serif;color:#1E3F4C;margin:0 0 2mm}p{color:#404040;margin:0 0 8mm}h2{font:600 13px Calibri,sans-serif;color:#fff;background:#264E5D;padding:2mm 3mm;margin:8mm 0 0}table{width:100%;border-collapse:collapse}td{padding:1.6mm 3mm;vertical-align:top}tr:nth-child(even) td{background:#E8EFF2}td.k{width:46mm;font-weight:600;color:#1E3F4C;white-space:nowrap}@media print{h2,tr:nth-child(even) td{-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style></head><body><h1>Gesto · scorciatoie</h1><p>Gesto di Lab DeMazur. Tasti, gesti e comandi della riga di comando.</p><h2>Tasti e gesti</h2>'+tb(R.tasti)+'<h2>Comandi · sigla e Spazio</h2>'+tb(R.comandi)+'</body></html>';
+  const html='<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><title>Gesto Pulse · scorciatoie</title><style>body{font:13px/1.45 Calibri,Carlito,"Segoe UI",sans-serif;color:#1A1A1A;margin:18mm 16mm;max-width:180mm}h1{font:600 20px Palatino,"Palatino Linotype",serif;color:#1E3F4C;margin:0 0 2mm}p{color:#404040;margin:0 0 8mm}h2{font:600 13px Calibri,sans-serif;color:#fff;background:#264E5D;padding:2mm 3mm;margin:8mm 0 0}table{width:100%;border-collapse:collapse}td{padding:1.6mm 3mm;vertical-align:top}tr:nth-child(even) td{background:#E8EFF2}td.k{width:46mm;font-weight:600;color:#1E3F4C;white-space:nowrap}@media print{h2,tr:nth-child(even) td{-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style></head><body><h1>Gesto · scorciatoie</h1><p>Gesto Pulse di Lab DeMazur. Tasti, gesti e comandi della riga di comando.</p><h2>Tasti e gesti</h2>'+tb(R.tasti)+'<h2>Comandi · sigla e Spazio</h2>'+tb(R.comandi)+'</body></html>';
   const u=URL.createObjectURL(new Blob([html],{type:'text/html'}));const w=window.open(u,'_blank');if(!w)salvaFile('Gesto - scorciatoie.html',new Blob([html],{type:'text/html'}))}
 pannello_FASI.add('s6');
 COMANDI.push({k:'scorciatoie',n:'Scorciatoie',en:'Shortcuts',ab:'SCO',f:()=>{if(pS.hidden)pannello('pScorc')},al:['Tasti','Aiuto','Comandi']});
@@ -7891,8 +7891,8 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&soBox){soChiudi();e.stopImme
 /* ---------- 63. Testata del menu del logo (titolare, 22.11.2026) ----------
    TM1 «Gesto», poi «di Lab DeMazur» in un corpo più piccolo, poi il motto; la versione del programma a fine riga, tenue.
    TM2 La versione è «v0.» seguito dal numero della fase pubblicata. */
-const VERSIONE_GESTO='0.130';
-(()=>{const t=document.querySelector('.lmenu .lmT');if(!t)return;t.innerHTML='<b>Gesto</b><i class="lmDi">di Lab DeMazur</i><span class="lmMotto">Tutto comincia da un gesto</span><span class="lmVer" title="Versione di Gesto">v'+VERSIONE_GESTO+'</span>'})();
+const VERSIONE_GESTO='0.131';
+(()=>{const t=document.querySelector('.lmenu .lmT');if(!t)return;t.innerHTML='<b>Gesto</b><i class="lmDi">di Lab DeMazur</i><span class="lmMotto">Tutto comincia da un gesto</span><span class="lmVer" title="Versione di Gesto Pulse">v'+VERSIONE_GESTO+'</span>'})();
 {const st=document.createElement('style');st.textContent='.lmT{flex-wrap:wrap;row-gap:2px}.lmT .lmDi{font:500 12px var(--sans);font-style:normal;color:var(--fg);opacity:.85;margin-left:-3px}.lmT .lmMotto{font-size:11px;letter-spacing:.06em;color:var(--muted)}.lmT .lmVer{margin-left:auto;font-size:10px;letter-spacing:.04em;color:var(--muted);font-variant-numeric:tabular-nums}@media (max-width:520px){.lmT .lmVer{order:2}.lmT .lmMotto{order:3;flex-basis:100%}}';document.head.appendChild(st)}
 
 /* ---------- 64. Il logo di Gesto nel tasto in alto a sinistra (titolare, 22.11.2026) ----------
@@ -7910,7 +7910,7 @@ logo.innerHTML=GESTO_SVG;
 (function(){
   const FDOK=AUTONOMA&&!!window.showSaveFilePicker&&!!window.showOpenFilePicker&&window.top===window;
   const TIPO=[{description:'Foglio di Gesto',accept:{'application/octet-stream':['.dmz']}}];
-  const FD=new Map();let pausa=null,inScrittura=null,ultimoErrore='',silenzio=false;
+  const FD=new Map();let pausa=null,inScrittura=null,ultimoErrore='',silenzio=false,revFD=0;
   const dbH=()=>new Promise((ok,ko)=>{const r=indexedDB.open('gesto-file',1);r.onupgradeneeded=()=>r.result.createObjectStore('h');r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)});
   async function regSet(id,v){try{const d=await dbH();await new Promise(ok=>{const tx=d.transaction('h','readwrite');v?tx.objectStore('h').put(v,id):tx.objectStore('h').delete(id);tx.oncomplete=ok;tx.onerror=ok});d.close()}catch(e){self.__re&&self.__re(e)}}
   async function regTutti(){try{const d=await dbH();const r=await new Promise(ok=>{const a=[];const c=d.transaction('h').objectStore('h').openCursor();c.onsuccess=()=>{const k=c.result;if(!k){ok(a);return}a.push([k.key,k.value]);k.continue()};c.onerror=()=>ok(a)});d.close();return r}catch(e){return[]}}
@@ -7919,23 +7919,27 @@ logo.innerHTML=GESTO_SVG;
 
   /* ---- il contenuto del foglio corrente, letto subito: il cambio di foglio durante la lettura delle immagini non lo altera ---- */
   async function contenuto(){
-    const f=foglio(),o={formato:'gesto',versione:1,salvato:new Date().toISOString(),foglio:{nome:f.nome||'Foglio'},rami:{},immagini:{}};
+    const r0=revFD,f=foglio(),o={formato:'gesto',versione:1,salvato:new Date().toISOString(),foglio:{nome:f.nome||'Foglio'},rami:{},immagini:{}};
     ['sc','o','qu','ts','cartDef','dp'].forEach(k=>{if(f[k])o.foglio[k]=f[k]});if(Array.isArray(f.viste)&&f.viste.length)o.foglio.viste=f.viste;if(Array.isArray(f.cartelle)&&f.cartelle.length)o.foglio.cartelle=f.cartelle;if(Array.isArray(f.strutture)&&f.strutture.length)o.foglio.strutture=f.strutture;if(Array.isArray(f.fgl)&&f.fgl.length)o.foglio.fgl=f.fgl;if(f.formati&&f.formati.length)o.foglio.formati=f.formati;if(f.cartigli&&f.cartigli.length)o.foglio.cartigli=f.cartigli;
     let n=0,persi=0;RAMI.forEach(r=>{if((r==='tabelle'||r==='materiali'||r==='stratigrafie')&&!MOS[r].size)return;o.rami[r]=[...MOS[r].values()].map(x=>Object.assign({id:x.id},corpo(r,x)));n+=o.rami[r].length});
     const imm=[...tuttiSfondi()];tuttiSfondi().forEach(b=>{if(b.pdf&&b.pdf.a)imm.push({a:b.pdf.a})});[...MOS.tavole.values()].forEach(tv=>{const a=tv.cart&&tv.cart.kp;if(a)imm.push({a});if(tv.pdf&&tv.pdf.a)imm.push({a:tv.pdf.a})});pgTuttiAsset().forEach(a=>imm.push({a}));
     if(!f.uuid)fogliSet({uuid:uuid7()});const u=f.uuid,nome=f.nome||'Foglio';
     for(const b of imm){if(o.immagini[b.a])continue;try{o.immagini[b.a]=await datiSfondo(b)}catch(e){persi++}}
     const c=senzaNull(o);delete c.formato;delete c.versione;
-    const env={formato:'demazur',involucro:'2.0',documento:u,tipo:'gesto',nome,app:'Gesto di Lab DeMazur',scritto:new Date().toISOString(),moduli:{gesto:{versione:1,richiesto:true,contenuto:c}}};
-    return {blob:new Blob([JSON.stringify(env)],{type:'application/octet-stream'}),n,persi,id:f.id}}
+    const env={formato:'demazur',involucro:'2.0',documento:u,tipo:'gesto',nome,app:'Gesto Pulse di Lab DeMazur',scritto:new Date().toISOString(),moduli:{gesto:{versione:1,richiesto:true,contenuto:c}}};
+    return {blob:new Blob([JSON.stringify(env)],{type:'application/octet-stream'}),n,persi,id:f.id,rev:r0}}
 
   /* ---- scrittura sul file legato ---- */
-  async function scrivi(v,b){if(b.blob.size>FG.max){const e=new Error('oltre il limite del .dmz');e.name='DmzTroppoGrande';e.peso=b.blob.size;throw e}if(b.blob.size>100*1048576)avviso('«'+v.nome+'» pesa '+Math.round(b.blob.size/1048576)+' MB: salvataggi e sincronizzazione rallentano. Il formato .dmz a pacchetto è in preparazione.');const w=await v.h.createWritable();await w.write(b.blob);await w.close();const fl=await v.h.getFile();v.mod=fl.lastModified;v.sporco=false;v.conflitto=false;regSet(b.id,{h:v.h,nome:v.nome,mod:v.mod})}
+  async function scrivi(v,b){if(b.blob.size>FG.max){const e=new Error('oltre il limite del .dmz');e.name='DmzTroppoGrande';e.peso=b.blob.size;throw e}if(b.blob.size>100*1048576)avviso('«'+v.nome+'» pesa '+Math.round(b.blob.size/1048576)+' MB: salvataggi e sincronizzazione rallentano. Il formato .dmz a pacchetto è in preparazione.');const w=await v.h.createWritable();await w.write(b.blob);await w.close();const fl=await v.h.getFile();v.mod=fl.lastModified;v.sporco=b.rev!==revFD;v.conflitto=false;regSet(b.id,{h:v.h,nome:v.nome,mod:v.mod});
+    if(v.sporco&&b.id===foglioId){clearTimeout(pausa);pausa=setTimeout(()=>{salvaLegato(false)},2000)}}
   async function salvaLegato(chiedi){
     const id=foglioId,v=voce(id);if(!v)return false;
     if(!await permesso(v.h,chiedi)){v.attesa=true;aggFile();return false}v.attesa=false;
-    try{const fl=await v.h.getFile();if(v.mod&&fl.lastModified>v.mod+1000&&!chiedi){v.conflitto=true;aggFile();avviso('«'+v.nome+'» è stato modificato altrove: il salvataggio automatico è sospeso. Usa Salva per sovrascriverlo o Salva con nome.');return false}}catch(e){self.__re&&self.__re(e)}
-    const p=(async()=>{const b=await contenuto();if(!b.n&&!chiedi)return false;await scrivi(v,b);aggFile();if(b.persi)avviso('Salvato senza '+b.persi+(b.persi===1?' sfondo, che non si è potuto leggere':' sfondi, che non si sono potuti leggere'));return true})();
+    if(foglioId!==id)return false;
+    try{const fl=await v.h.getFile();if(foglioId!==id)return false;if(v.mod&&fl.lastModified!==v.mod&&!chiedi){v.conflitto=true;aggFile();avviso('«'+v.nome+'» è stato modificato altrove: il salvataggio automatico è sospeso. Usa Salva per sovrascriverlo o Salva con nome.');return false}}catch(e){self.__re&&self.__re(e)}
+    const p=(async()=>{const b=await contenuto();if(b.id!==id||foglioId!==id)return false;if(!b.n&&!chiedi)return false;
+      if(b.persi&&v.mod){avviso('«'+v.nome+'» non è stato salvato: '+b.persi+(b.persi===1?' sfondo non si è potuto leggere':' sfondi non si sono potuti leggere')+'. Il file resta quello di prima; Salva con nome ne scrive uno nuovo.');return false}
+      await scrivi(v,b);aggFile();if(b.persi)avviso('Salvato senza '+b.persi+(b.persi===1?' sfondo, che non si è potuto leggere':' sfondi, che non si sono potuti leggere'));return true})();
     inScrittura=p;try{return await p}catch(e){ultimoErrore=e&&e.name||'';
       if(e&&(e.name==='DmzTroppoGrande'||e instanceof RangeError)){avviso(FG.testo(v.nome,e.peso));aggFile();return false}
       console.warn(e);avviso('Il file «'+v.nome+'» non si è potuto scrivere');aggFile();return false}finally{if(inScrittura===p)inScrittura=null}}
@@ -7947,7 +7951,7 @@ logo.innerHTML=GESTO_SVG;
 
   /* ---- apertura: il file resta legato al foglio ---- */
   async function leggiFile(h){const fl=await h.getFile();let o;try{o=JSON.parse(new TextDecoder('utf-8').decode(daZip(new Uint8Array(await fl.arrayBuffer()))))}catch(e){return {fl,o:null}}return {fl,o}}
-  const attendi=c=>new Promise(ok=>{const t0=Date.now();(function g(){if(c()||Date.now()-t0>8000)ok();else setTimeout(g,60)})()});
+  const attendi=c=>new Promise(ok=>{const t0=Date.now();(function g(){if(c())ok(true);else if(Date.now()-t0>8000)ok(false);else setTimeout(g,60)})()});
   async function mappaImmagini(o){const mappa=new Map();let persi=0;const una=async a=>{if(mappa.has(a))return;const dati=o.immagini&&o.immagini[a];if(!dati||!assets){persi++;return}
       try{const q=daData(dati),r=await assets.upload(q,{type:q.type});mappa.set(a,r.id);immagine(r.id,r.url)}catch(e){persi++}};
     for(const b of (o.rami.sfondi||[])){await una(b.a);if(b.pdf&&b.pdf.a)await una(b.pdf.a)}for(const tv of (o.rami.tavole||[])){const a=tv.cart&&tv.cart.kp;if(a)await una(a);if(tv.pdf&&tv.pdf.a)await una(tv.pdf.a)}for(const r of [...(o.rami.sfondi||[]),...(o.rami.tavole||[])]){for(const a of pgAssetsPdf(r.pdf))await una(a);pgRimappa(r,mappa)}return {mappa,persi}}
@@ -7957,7 +7961,7 @@ logo.innerHTML=GESTO_SVG;
     const add=[];RAMI.forEach(r=>(o.rami[r]||[]).forEach(d=>{if(!d||!d.id)return;const c=Object.assign({},d);delete c.id;
       if(r==='sfondi'){if(!mappa.has(c.a))return;c.a=mappa.get(c.a);if(c.pdf&&c.pdf.a){if(mappa.has(c.pdf.a))c.pdf=Object.assign({},c.pdf,{a:mappa.get(c.pdf.a)});else delete c.pdf}}if(r==='tavole'&&c.pdf&&c.pdf.a){if(mappa.has(c.pdf.a))c.pdf=Object.assign({},c.pdf,{a:mappa.get(c.pdf.a)});else delete c.pdf}if(r==='tavole'&&c.cart&&c.cart.kp){if(mappa.has(c.cart.kp))c.cart.kp=mappa.get(c.cart.kp);else{delete c.cart.kp;delete c.cart.kpOn}}
       const x=PARSE[r](d.id,c);if(!x)return;if(r!=='tratti')x._r=r;add.push(x)}));
-    silenzio=true;if(o.foglio){const p={};['sc','o','qu','ts','cartDef','dp','formati','cartigli','viste','cartelle','strutture'].forEach(k=>{if(o.foglio[k]!=null)p[k]=o.foglio[k]});fogliSet(p);vsWarn(o.foglio.viste)}
+    silenzio=true;if(o.foglio){const p={};['sc','o','qu','ts','cartDef','dp','formati','cartigli','viste','cartelle','strutture','fgl'].forEach(k=>{p[k]=o.foglio[k]!=null?o.foglio[k]:undefined});fogliSet(p);vsWarn(o.foglio.viste)}
     silenzio=true;try{esegui({add,del},false)}finally{setTimeout(()=>{silenzio=false},0)}clearTimeout(pausa);return persi}
   async function apriHandle(h){
     const {fl,o:grezzo}=await leggiFile(h);const o=grezzo&&apriDmz(grezzo);
@@ -7981,14 +7985,14 @@ logo.innerHTML=GESTO_SVG;
   /* GC2: the sheet in front, with its changes, becomes a separate local copy; the linked sheet stays linked */
   async function copiaLocale(id){const b=await contenuto(),f0=foglio(),d=new Date(),z=n=>String(n).padStart(2,'0');
     const nome=(f0.nome||'Foglio')+' (copia locale '+z(d.getDate())+'/'+z(d.getMonth()+1)+' '+z(d.getHours())+'.'+z(d.getMinutes())+')';
-    const v=voce(id);if(v)v.sporco=false;clearTimeout(pausa);
-    await importaFoglio(new File([b.blob],'copia.dmz'));await attendi(()=>caricato&&foglioId!==id);fogliSet({nome});
+    const v=voce(id);clearTimeout(pausa);
+    await importaFoglio(new File([b.blob],'copia.dmz'));if(!await attendi(()=>caricato&&foglioId!==id)){avviso('La copia locale non si è potuta creare: il file non viene riaperto');throw new Error('copia locale')}fogliSet({nome});if(v)v.sporco=false;
     $('foglio').value=id;apriFoglio(id);await attendi(()=>caricato&&foglioId===id);menuFogli();return nome}
   async function apriFD(){let hs;try{hs=await showOpenFilePicker({types:TIPO,multiple:false,id:'gesto-fogli'})}catch(e){return}if(hs&&hs[0])apriHandle(hs[0]).catch(e=>{console.warn(e);avviso('Il file non si apre')})}
 
   /* ---- modifiche e pause ---- */
   async function primaDiCambiare(){const v=voce(foglioId);clearTimeout(pausa);if(inScrittura)await inScrittura;if(v&&v.sporco)await salvaLegato(false)}
-  function segnaModifica(){if(!caricato||silenzio)return;const v=voce(foglioId);if(!v)return;v.sporco=true;aggFile();clearTimeout(pausa);pausa=setTimeout(()=>{salvaLegato(false)},2000)}
+  function segnaModifica(){if(!caricato||silenzio)return;revFD++;const v=voce(foglioId);if(!v)return;v.sporco=true;aggFile();clearTimeout(pausa);pausa=setTimeout(()=>{salvaLegato(false)},2000)}
   if(FDOK){
     const _salva=salva;salva=function(r,id,op,obj){const p=_salva.apply(this,arguments);segnaModifica();return p};
     fogliSet_PASSO.p1=inner=>function(p){const x=inner.apply(this,arguments);if(p&&!('uuid' in p&&Object.keys(p).length===1))segnaModifica();return x};
@@ -8026,8 +8030,8 @@ logo.innerHTML=GESTO_SVG;
       riga.innerHTML='<span class="fdDot'+(v.sporco||v.attesa||v.conflitto?' sp':'')+'"></span><span class="fdN"></span><span class="fdS">'+s+'</span>'+(v.attesa||v.conflitto?'<button type="button" data-a="s">'+(v.conflitto?'Sovrascrivi':'Consenti')+'</button>':'');
       riga.querySelector('.fdN').textContent=v.nome;riga.title='Foglio legato al file '+v.nome}
     const b=riga.querySelector('button');if(b)b.onclick=()=>{b.dataset.a==='sc'?salvaConNome():salvaFD()};
-    try{document.title=(v?v.nome.replace(/\.dmz$/i,'')+(v.sporco?' •':'')+' · ':'')+'Gesto di Lab DeMazur'}catch(e){self.__re&&self.__re(e)}}
-  window.__gestoFD={FD,salvaFD,salvaConNome,apriHandle,aggFile,contenuto,FDOK,FG,NM2};
+    try{document.title=(v?v.nome.replace(/\.dmz$/i,'')+(v.sporco?' •':'')+' · ':'')+'Gesto Pulse di Lab DeMazur'}catch(e){self.__re&&self.__re(e)}}
+  window.__gestoFD={FD,salvaFD,salvaConNome,apriHandle,aggFile,contenuto,FDOK,FG,NM2,salvaAuto:()=>salvaLegato(false),segna:()=>segnaModifica()};
   aggFile();
 })();
 
@@ -8355,7 +8359,7 @@ orienta.addEventListener('pointerup',e=>{if(!vrSuNord(e))return;e.preventDefault
 
 try{COMANDI.push({k:'alignview',n:'Allinea la vista',en:'Align view',ab:'AV',f:()=>vrAllinea(),al:['allinea vista','ruota vista']});
   COMANDI.push({k:'northview',n:'Vista a nord',en:'North view',ab:'NV',f:()=>vrNord(),al:['nord']})}catch(e){self.__re&&self.__re(e)}
-window.__gestoVR={r:()=>V.r,gradi:()=>vrGradi(V.r),imposta:g=>{cancelAnimationFrame(vrAnimId);const r=vrDaGradi(g);if(r!=null)vrGira(vrNorm(r-V.r),V.W/2,V.H/2)},gira:(g,cx,cy)=>vrGira(-g*Math.PI/180,cx,cy),
+window.__gestoVR={salva:n=>vrSalva(n),r:()=>V.r,gradi:()=>vrGradi(V.r),imposta:g=>{cancelAnimationFrame(vrAnimId);const r=vrDaGradi(g);if(r!=null)vrGira(vrNorm(r-V.r),V.W/2,V.H/2)},gira:(g,cx,cy)=>vrGira(-g*Math.PI/180,cx,cy),
   nord:()=>vrNord(),allinea:()=>vrAllinea(),menu:()=>vrApriMenu(),chiudi:()=>vrChiudi(),aperto:()=>!!vrM,viste:()=>vrViste(),salva:n=>vrSalva(n),apri:i=>vrApri(vrViste()[i]),
   w2s:(x,y)=>w2s(x,y),s2w:(x,y)=>s2w(x,y),V:()=>({s:V.s,ox:V.ox,oy:V.oy,r:V.r,W:V.W,H:V.H}),snap:g=>vrSnap(g*Math.PI/180)*180/Math.PI,lato:()=>vrLatoScelto()};
 
@@ -8968,13 +8972,13 @@ async function pfOverlay(b){
 async function pfEsporta(ids,opt){opt=opt||{};
   const P=ids.map(id=>pfGet(id)).filter(b=>b&&b.pdf);if(!P.length){avviso('Scegli le pagine del PDF con il riquadro');return}
   if(document.activeElement&&document.activeElement.classList&&document.activeElement.classList.contains('pff'))document.activeElement.blur();
-  avviso('Preparo il PDF compilato…');const L=await pfLib(),gruppi=new Map();P.forEach(b=>{if(!gruppi.has(b.pdf.a))gruppi.set(b.pdf.a,[]);gruppi.get(b.pdf.a).push(b)});
+  avviso('Preparo il PDF compilato…');const L=await pfLib(),gruppi=new Map();P.forEach(b=>{const k=b.pdf.a+'|'+(b.pdf.d||'');if(!gruppi.has(k))gruppi.set(k,[]);gruppi.get(k).push(b)});
   await Promise.all(['firma','timbro'].map(k=>new Promise(r=>{const o=pfImg(k);if(o.ok||o.none)return r();setTimeout(r,400)})));
   const esiti=[];
-  for(const [a,sel] of gruppi){const note=[];let bytes;try{bytes=await pfBytes(a)}catch(e){avviso('Il PDF originale non è su questo dispositivo');continue}
+  for(const [,sel] of gruppi){const a=sel[0].pdf.a,dd=sel[0].pdf.d||'',note=[];let bytes;try{bytes=await pfBytes(a)}catch(e){avviso('Il PDF originale non è su questo dispositivo');continue}
     let doc;try{doc=await L.PDFDocument.load(bytes,{updateMetadata:false})}
     catch(e){try{doc=await L.PDFDocument.load(bytes,{updateMetadata:false,ignoreEncryption:true});note.push('il PDF è protetto: verifica il risultato')}catch(e2){avviso('Il PDF non si può modificare');continue}}
-    const tutte=pfDocPages(a),vals={};tutte.forEach(b=>Object.assign(vals,b.pdf.v||{}));const fix=opt.fix||sel.some(b=>b.pdf.fx);
+    const tutte=pfDocPages(a).filter(b=>(b.pdf.d||'')===dd),vals={};tutte.forEach(b=>Object.assign(vals,b.pdf.v||{}));const fix=opt.fix||sel.some(b=>b.pdf.fx);
     let form=null;try{form=doc.getForm()}catch(e){self.__re&&self.__re(e)}
     if(form){
       try{if(form.hasXFA()){form.deleteXFA();note.push('dati XFA rimossi')}}catch(e){self.__re&&self.__re(e)}
@@ -9059,7 +9063,7 @@ pfDocPages=a=>[...sfondi.values()].filter(b=>b.pdf&&b.pdf.a===a).concat([...MOS.
 function pfGet(id){const b=sfondi.get(id);if(b&&b.pdf)return b;return pfHold(MOS.tavole.get(id))}
 function pfSave(b){if(b._r==='tavole'){const t=MOS.tavole.get(b.id);if(!t)return;salva('tavole',b.id,'set',Object.assign({},t,{pdf:b.pdf}));return}salva('sfondi',b.id,'set',b)}
 function pfRefresh(){rendiSf();if(IMPAG)rendiTavole()}
-pfSet=function(b,n,val,persist){pfDocPages(b.pdf.a).forEach(p=>{if(!(p.pdf.fl||[]).some(f=>f.n===n))return;p.pdf=Object.assign({},p.pdf,{v:Object.assign({},p.pdf.v,{[n]:val})});if(persist)pfSave(p)});
+pfSet=function(b,n,val,persist){if(b.pdf.ro)return;pfDocPages(b.pdf.a).filter(p=>(p.pdf.d||'')===(b.pdf.d||'')&&!p.pdf.ro).forEach(p=>{if(!(p.pdf.fl||[]).some(f=>f.n===n))return;p.pdf=Object.assign({},p.pdf,{v:Object.assign({},p.pdf.v,{[n]:val})});if(persist)pfSave(p)});
   PFD.forEach(D=>D.fields.forEach(q=>{if(q.f.n===n&&!(q.f.t==='tx'&&q.el===document.activeElement))pfShow(q,val)}))};
 pfSalvaIm_FASI.add('s1');
 pfImScala=function(k){const p=PF.pick,b=p&&pfGet(p.id);if(!b)return;const L=b.pdf.im.map(q=>Object.assign({},q)),m=L[p.i];if(!m)return;
@@ -9186,7 +9190,7 @@ async function dcEsporta(seq,nome,unico){if(!seq.length){avviso('Non c’è null
   if(!unico){if(parti.length===1)await salvaFile(parti[0].nome,new Blob([parti[0].bytes],{type:'application/pdf'}));else await salvaFile(nome+'.zip',dcZip(parti));avviso(parti.length+(parti.length===1?' PDF esportato':' PDF esportati'));return}
   const L=await pfLib(),M=await L.PDFDocument.create();
   for(const q of parti){try{const src=await L.PDFDocument.load(q.bytes,{ignoreEncryption:true}),pp=await M.copyPages(src,src.getPageIndices());pp.forEach(p=>M.addPage(p))}catch(e){console.warn(e)}}
-  M.setTitle(nome);M.setCreator('Gesto di Lab DeMazur');M.setProducer('Gesto di Lab DeMazur');
+  M.setTitle(nome);M.setCreator('Gesto Pulse di Lab DeMazur');M.setProducer('Gesto Pulse di Lab DeMazur');
   await salvaFile(nome+'.pdf',new Blob([await M.save({useObjectStreams:false})],{type:'application/pdf'}));avviso('PDF esportato: '+nome+'.pdf · '+M.getPageCount()+' pagine')}
 const dcNomeCartella=id=>{const c=dcCartelle().find(x=>x.id===id);return c?c.nome:(foglio().nome||'Foglio')};
 
@@ -9775,7 +9779,7 @@ function rvAvviso(){avviso('Una revisione emessa non si modifica: si lavora sull
 
 /* ---- GC4b: issue ---- */
 function rvEmetti(d){const ts=dcDocTs(d);if(!ts.length)return;const t0=ts[0];if(t0.pdf.ro){rvAvviso();return}
-  const fam=t0.pdf.fam||d,n=rvDocs(fam).length,nd=idCasuale('pd'),em=new Date().toISOString(),base=rvBase(t0),nm=base+' · rev. '+rvNum(n);
+  const fam=t0.pdf.fam||d,n=rvDocs(fam).reduce((m,L)=>Math.max(m,(+L[0].pdf.rev||0)+1),0),nd=idCasuale('pd'),em=new Date().toISOString(),base=rvBase(t0),nm=base+' · rev. '+rvNum(n);
   const mappa=new Map(),nuovi=[];RV.copia=true;
   try{ts.forEach(t=>{const id=nuovoId('tavole');mappa.set(t.id,id);
       const pdf=Object.assign({},t.pdf,{d:nd,fam,rev:n,em,ro:1,vig:0,sup:0,nm,nmBase:base,fl:(t.pdf.fl||[]).map(f=>Object.assign({},f,{ro:1})),v:Object.assign({},t.pdf.v||{}),im:(t.pdf.im||[]).map(q=>Object.assign({},q))});
@@ -10020,12 +10024,12 @@ window.__gestoRZ={handles:()=>[...RZH.entries()].map(([el,h])=>[el.id,h.hidden?n
   set:(id,w)=>{const el=$(id);if(!el)return null;const v=rzApplica(el,w);rzScrivi(id,v);rzPosiziona();rzRifit();return v}};
 
 /* ---------- Header of the logo menu (owner, 22.11.2026; Regia request «intestazione del menu», delivered here) ----------
-   a. «Gesto di Lab DeMazur» reads in one piece, «Gesto» stronger. b. A middle dot in the colour of the motto, then «Tutto comincia
+   a. «Gesto Pulse di Lab DeMazur» reads in one piece, «Gesto» stronger. b. A middle dot in the colour of the motto, then «Tutto comincia
    da un gesto». c. Then the version, and last the dM logo on the right edge, as a signature. d. On narrow screens the motto goes
    to the next line; name on the left and signature on the right stay on the first. */
 (()=>{const t=document.querySelector('.lmenu .lmT');if(!t)return;
-  t.innerHTML='<span class="lmNome"><b>Gesto</b> <i class="lmDi">di Lab DeMazur</i></span><span class="lmSep" aria-hidden="true">·</span><span class="lmMotto">Tutto comincia da un gesto</span>'+
-    '<span class="lmVer" title="Versione di Gesto">v'+VERSIONE_GESTO+'</span><span class="lmDm" aria-hidden="true">'+LOGO_SVG+'</span>';
+  t.innerHTML='<span class="lmNome"><b>Gesto Pulse</b> <i class="lmDi">di Lab DeMazur</i></span><span class="lmSep" aria-hidden="true">·</span><span class="lmMotto">Tutto comincia da un gesto</span>'+
+    '<span class="lmVer" title="Versione di Gesto Pulse">v'+VERSIONE_GESTO+'</span><span class="lmDm" aria-hidden="true">'+LOGO_SVG+'</span>';
   const st=document.createElement('style');st.textContent=
     '.lmT{display:flex;flex-wrap:wrap;align-items:center;column-gap:7px;row-gap:2px}.lmT .lmNome{white-space:nowrap}.lmT .lmNome .lmDi{margin-left:0}'+
     '.lmT .lmSep{color:var(--muted);font-size:12px}.lmT .lmVer{margin-left:auto}.lmT .lmDm{margin-left:4px}'+
@@ -10895,7 +10899,11 @@ async function pgPronte(L){const ks=(L||[]).map(m=>m.k).filter(Boolean);for(let 
 function pgAssetsPdf(pdf){return ((pdf&&pdf.im)||[]).map(m=>m.a).filter(Boolean)}
 function pgTuttiAsset(){const s=new Set();[...sfondi.values(),...MOS.tavole.values()].forEach(r=>pgAssetsPdf(r.pdf).forEach(a=>s.add(a)));return [...s]}
 function pgRimappa(rec,mappa){const p=rec&&rec.pdf;if(!p||!Array.isArray(p.im)||!p.im.some(m=>m&&m.a))return;
-  rec.pdf=Object.assign({},p,{im:p.im.map(m=>{if(!m||!m.a)return m;const q=Object.assign({},m),n=mappa.get(m.a);if(n)q.a=n;else{if(q.t!=='campo')return null;delete q.a}return pgNorm(q)}).filter(Boolean)})}
+  rec.pdf=Object.assign({},p,{im:p.im.map(m=>{if(!m||!m.a)return m;const q=Object.assign({},m),n=mappa.get(m.a);if(n)q.a=n;else if(q.t==='campo')delete q.a;return pgNorm(q)}).filter(Boolean)})}
+/* test hooks of the review (v0.131) */
+window.__gestoFIX={rimappa:(r,m)=>{pgRimappa(r,m);return r},nuovoFoglio:()=>{$('nuovoNome').value='Altro progetto';creaFoglio()},
+  togliDoc:d=>{const L=[...MOS.tavole.values()].filter(t=>t.pdf&&t.pdf.d===d);esegui({add:[],del:L})},
+  valori:d=>[...MOS.tavole.values()].filter(t=>t.pdf&&t.pdf.d===d).map(t=>t.pdf.v||{})};
 
 /* ---- images of the project and from the computer ---- */
 function pgImmaginiProgetto(){const out=new Map(),add=(a,n)=>{if(a&&!out.has(a))out.set(a,n)};
@@ -11447,7 +11455,7 @@ window.__gestoPG={norm:pgNorm,campo:(id,u,v)=>{const b=pfGet(id);if(b)pgCampoNuo
     ['sc','o','qu','ts','cartDef','dp','viste','cartelle','strutture','formati','cartigli'].forEach(k=>{if(f[k]!=null)o.foglio[k]=f[k]});
     RAMI.forEach(r=>{if((r==='tabelle'||r==='materiali'||r==='stratigrafie')&&!MOS[r].size)return;o.rami[r]=[...MOS[r].values()].map(x=>Object.assign({id:x.id},corpo(r,x)))});return o};
   const ambiente=()=>{let dm='browser';try{['window-controls-overlay','standalone','minimal-ui','fullscreen'].some(m=>matchMedia('(display-mode: '+m+')').matches&&(dm=m))}catch(e){self.__re(e)}
-    return {app:'Gesto di Lab DeMazur',versione:VERSIONE_GESTO,ua:navigator.userAgent,piattaforma:navigator.userAgentData?navigator.userAgentData.platform:navigator.platform,
+    return {app:'Gesto Pulse di Lab DeMazur',versione:VERSIONE_GESTO,ua:navigator.userAgent,piattaforma:navigator.userAgentData?navigator.userAgentData.platform:navigator.platform,
       tocchi:navigator.maxTouchPoints||0,dpr:devicePixelRatio,vw:innerWidth,vh:innerHeight,schermo:[screen.width,screen.height],display:dm,
       tema:document.documentElement.getAttribute('data-theme')||'',lingua:navigator.language,ora:new Date().toISOString(),fuso:Intl.DateTimeFormat().resolvedOptions().timeZone,
       wrap:(()=>{const r=$('wrap').getBoundingClientRect();return [r.left,r.top,r.width,r.height]})()}};
