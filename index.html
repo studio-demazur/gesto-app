@@ -1052,8 +1052,16 @@ function esegui(cmd,registra){
   return s5.apply(this,arguments);
 }
 function aggUndo(){$('undo').disabled=!undoS.length;$('redo').disabled=!redoS.length}
-function annulla(){if(ED.on){ripristinaSel();document.execCommand('undo');posizionaEd();aggBarra();return}if(ptr)return;const o=undoS.pop();if(!o)return;esegui({add:o.del,del:o.add},false);redoS.push(o);aggUndo()}
-function ripeti(){if(ED.on){ripristinaSel();document.execCommand('redo');posizionaEd();aggBarra();return}if(ptr)return;const o=redoS.pop();if(!o)return;esegui(o,false);undoS.push(o);aggUndo()}
+/* v0.132 (Codex D14, L01, V04, P04): a step of the history may carry a change of the project, fg {prima, dopo}; a step with a key
+   joins the next one with the same key within 0.8 s, so a slider or a drag is one step */
+function registraU(cmd,chiave){const u=undoS[undoS.length-1],ora=Date.now();
+  if(chiave&&u&&u._k===chiave&&ora-u._t<800){u.add=cmd.add;if(cmd.fg)u.fg.dopo=cmd.fg.dopo;u._t=ora;redoS=[];aggUndo();return}
+  if(chiave){cmd._k=chiave;cmd._t=ora}undoS.push(cmd);if(undoS.length>300)undoS.shift();redoS=[];aggUndo()}
+const cloneU=v=>v===undefined?null:JSON.parse(JSON.stringify(v));
+function fogliSetU(patch,chiave){const f=foglio(),prima={};Object.keys(patch).forEach(k=>{prima[k]=cloneU(f[k])});fogliSet(patch);
+  registraU({add:[],del:[],fg:{prima,dopo:cloneU(patch)}},chiave)}
+function annulla(){if(ED.on){ripristinaSel();document.execCommand('undo');posizionaEd();aggBarra();return}if(ptr)return;const o=undoS.pop();if(!o)return;if(o.fg)fogliSet(o.fg.prima);esegui({add:o.del,del:o.add},false);redoS.push(o);aggUndo()}
+function ripeti(){if(ED.on){ripristinaSel();document.execCommand('redo');posizionaEd();aggBarra();return}if(ptr)return;const o=redoS.pop();if(!o)return;if(o.fg)fogliSet(o.fg.dopo);esegui(o,false);undoS.push(o);aggUndo()}
 
 const PARSE={
   tratti:(id,b)=>{if(!Array.isArray(b.p))return null;const prec=MOS.tratti.get(id)||SRV.tratti.get(id);
@@ -1434,7 +1442,7 @@ function lineeRetino(e,fm,b){
   const s0=function(e,fm,b){
   const d=den(),sp=fm.s*d,th=-(fm.a+(e.g.ang||0))*Math.PI/180,u=[Math.cos(th),Math.sin(th)],n=[-u[1],u[0]],bb=bbE(b);
   let n0=1e18,n1=-1e18,u0=1e18,u1=-1e18;[[bb.x0,bb.y0],[bb.x1,bb.y0],[bb.x1,bb.y1],[bb.x0,bb.y1]].forEach(c=>{const pn=c[0]*n[0]+c[1]*n[1],pu=c[0]*u[0]+c[1]*u[1];n0=Math.min(n0,pn);n1=Math.max(n1,pn);u0=Math.min(u0,pu);u1=Math.max(u1,pu)});
-  const o=[];if((n1-n0)/sp>4000)return null;
+  const o=[];if((n1-n0)/sp>60000)return null;
   for(let k=Math.floor(n0/sp)*sp;k<=n1;k+=sp)o.push([n[0]*k+u[0]*u0,n[1]*k+u[1]*u0,n[0]*k+u[0]*u1,n[1]*k+u[1]*u1]);
   return o;
 };
@@ -1462,7 +1470,7 @@ function disegnaRetino(x,e,col,lw,pxs){
   const fai=()=>{if(k===1)return s0(x,e,col,lw,pxs);const p=e.g.pat||'l45',R0=RETINI[p]||RETINI.l45;if(!R0.f)return s0(x,e,col,lw,pxs);
     if(e.g.comp||e.g.own)retComp(e);const ee=Object.assign({},e,{g:Object.assign({},e.g,{sc:1})});['_rc','_rifE','_isoleE','_mat'].forEach(q=>{if(e[q]!==undefined)ee[q]=e[q]});
     RETINI[p]=Object.assign({},R0,{f:R0.f.map(f=>Object.assign({},f,{s:f.s*k},f.d?{d:f.d*k}:{}))});try{return s0(x,ee,col,lw,pxs)}finally{RETINI[p]=R0}};
-  if(op!=null&&op<1){x.save();x.globalAlpha*=Math.max(0.03,op);try{fai()}finally{x.restore()}}else fai()}:s0;
+  if(op!=null&&op<1){x.save();if(op<=0){x.restore();return}x.globalAlpha*=op;try{fai()}finally{x.restore()}}else fai()}:s0;
   return s1.apply(this,arguments);
 }
 /* quote: stile architettonico, misure in mm sulla carta moltiplicate per la scala di stampa */
@@ -1799,7 +1807,8 @@ function modelliBase(){
   M['Ø']=[C(arc(.5,.5,.4,.4,-P/2,-P/2-2*P,24),[[.95,0],[.05,1]])];
   return M}
 let MOD=null,modVer=0;
-function taratura(){try{return JSON.parse(localStorage.getItem('gesto.handwriting')||'{}')}catch(e){return {}}}
+function taratura(){try{const o=JSON.parse(localStorage.getItem('gesto.handwriting')||'{}');if(!o||typeof o!=='object'||Array.isArray(o))return {};const r={};
+  Object.keys(o).forEach(k=>{const v=o[k];if(Array.isArray(v))r[k]=v.map(x=>Array.isArray(x)?x.filter(t=>Array.isArray(t)&&t.every(p=>Array.isArray(p)&&p.length>=2&&p.every(isFinite))):[])});return r}catch(e){return {}}}
 function salvaTaratura(T0){try{localStorage.setItem('gesto.handwriting',JSON.stringify(T0))}catch(e){self.__re&&self.__re(e)}MOD=null;modVer++}
 function modelli(){if(MOD)return MOD;const o=[],T0=taratura(),B=modelliBase();
   SEGNI.forEach(s=>{const mie=(T0[s]||[]).filter(x=>x&&x.length);(mie.length?mie:(B[s]||[])).forEach(tr=>{const c=nuvola(tr);if(c)o.push({s,c,mio:mie.length>0})})});return MOD=o}
@@ -1829,7 +1838,8 @@ function leggiScritto(ink){
   incerti.slice(0,3).forEach(x=>{const t=segni.map((c,i)=>i===x.i?c[1].s:c[0].s).join('');if(t!==testo&&!alt.includes(t))alt.push(t)});
   return {testo,alt,b:tutti}}
 function valoreScritto(t){const m=/^(Ø)?(-)?(\d+(?:,\d+)?)(?:×(\d+(?:,\d+)?))?(°)?$/.exec(t.replace(/\./g,','));if(!m)return null;const n=s=>parseFloat(s.replace(',','.'));
-  return {d:!!m[1],v:(m[2]?-1:1)*n(m[3]),v2:m[4]?n(m[4]):null,gradi:!!m[5]}}
+  const v=(m[2]?-1:1)*n(m[3]),v2=m[4]?n(m[4]):null;if(!isFinite(v)||Math.abs(v)>1e9||(v2!=null&&(!isFinite(v2)||v2>1e9)))return null;
+  return {d:!!m[1],v,v2,gradi:!!m[5]}}
 /* lo strumento: tratti come inchiostro provvisorio, lettura a ogni sollevamento */
 const scrChip=$('scrChip');
 function aggScritto(){
@@ -1855,6 +1865,7 @@ function applicaScritto(P){
   const un=foglio().qu||'cm',k=un==='cm'?10:un==='m'?1000:1,mm=v=>v*k;
   const e=entVicina(P,true);if(!e||!['linea','poli','cerchio','arco','quota'].includes(e.k)){avviso('Tocca una linea, un lato, un arco, un cerchio o una quota');return}
   if(bloccatoE(e)){avviso('Il layer è bloccato');return}
+  if(V0.gradi&&e.k!=='linea'){avviso('Un angolo si scrive su una linea: qui serve una misura');return}
   let nuovo=null,extra=null;const g=e.g;
   if(e.k==='linea'){const vicA=dist(P,g.a)<dist(P,g.b),F=vicA?g.b:g.a,Mv=vicA?g.a:g.b;
     if(V0.gradi){const L=dist(F,Mv),a=-V0.v*Math.PI/180,Q=[F[0]+L*Math.cos(a),F[1]+L*Math.sin(a)];nuovo=modGc(e,vicA?{a:Q}:{b:Q})}
@@ -1879,7 +1890,7 @@ function quotaScritta(e,P,val){
   let Q;if(g.t==='li'){const dr=g.dir||dirLineare(a,b,g.p);Q=Mv.slice();if(dr==='h')Q[0]=F[0]+Math.sign(Mv[0]-F[0]||1)*val;else Q[1]=F[1]+Math.sign(Mv[1]-F[1]||1)*val}
   else{const u=vers(v_(Mv,F));Q=[F[0]+u[0]*val,F[1]+u[1]*val]}
   const rif=vicA?g.ra:g.rb;
-  if(rif){const R=MOS.cad.get(rif.id);if(!R)return null;const n=applicaGrip(R,rif.k,Q,Mv);if(!n)return null;return [modGc(e,vicA?{a:Q}:{b:Q}),[n,R]]}
+  if(rif){const R=MOS.cad.get(rif.id);if(!R||bloccatoE(R))return null;const n=applicaGrip(R,rif.k,Q,Mv);if(!n)return null;return [modGc(e,vicA?{a:Q}:{b:Q}),[n,R]]}
   return [modGc(e,vicA?{a:Q}:{b:Q}),null]}
 function ctxScritto(c){
   c.appendChild(scelta([['mm','mm'],['cm','cm'],['m','m']],foglio().qu||'cm',v=>{fogliSet({qu:v});aggScritto()}));
@@ -3332,7 +3343,7 @@ function impaginaT(g,p,al,v,ang){
   let yb=0,bw=0;
   linee.forEach((L,k)=>{let n=L.pz.length;while(n&&L.pz[n-1].sp)n--;L.n=n;let w=0,gaps=0,hm=0,par=false;
     for(let i=0;i<n;i++){const z=L.pz[i];w+=z.w;if(z.sp&&par)gaps++;if(!z.sp)par=true;hm=Math.max(hm,z.q.h*d)}
-    L.wt=w;L.gaps=gaps;L.H=hm||L.qv.h*d;if(k)yb+=L.H*5/3*il;L.yb=yb;bw=Math.max(bw,w+(L.lista?ind:0))});
+    L.wt=w;L.gaps=gaps;L.H=hm||L.qv.h*d;if(k)yb+=Math.max(L.H,(linee[k-1]&&linee[k-1].H)||0)*5/3*il;L.yb=yb;bw=Math.max(bw,w+(L.lista?ind:0))});
   bw=box||Math.max(bw,Hb*0.4);
   const asc=linee[0].H*1.05,Hk=asc+yb+linee[linee.length-1].H*0.3,xL=al==='c'?-bw/2:al==='d'?-bw:0,top=v==='t'?0:v==='m'?-Hk/2:v==='b'?-Hk:-asc;
   const segs=[],deco=[];
@@ -3639,7 +3650,7 @@ function testoVicino(P){let best=null,bd=10/V.s;viciniCad(P[0],P[1],bd).forEach(
 /* ---------- stili del foglio ---------- */
 function setStile(id,patch){const ts=JSON.parse(JSON.stringify(foglio().ts||{})),o=Object.assign({},ts[id]||{},patch);
   Object.keys(o).forEach(k=>{if(o[k]==null||o[k]===''||(STILI_BASE[id]&&STILI_BASE[id][k]===o[k]&&k!=='n'))delete o[k]});if(STILI_BASE[id]&&o.n===STILI_BASE[id].n)delete o.n;
-  if(Object.keys(o).length)ts[id]=o;else delete ts[id];fogliSet({ts:Object.keys(ts).length?ts:null});if(ED.on){posizionaEd();aggBarra()}}
+  if(Object.keys(o).length)ts[id]=o;else delete ts[id];fogliSetU({ts:Object.keys(ts).length?ts:null},'stile:'+id);if(ED.on){posizionaEd();aggBarra()}}
 function usoStili(){const n={};MOS.cad.forEach(e=>{if((e.k==='testo'||e.k==='dir')&&e.g.st)n[e.g.st]=(n[e.g.st]||0)+1;if(e.k==='quota')n.quo=(n.quo||0)+1});return n}
 /* SC2 (owner, 25.11.2026): rendiStili in one body.
    The layers are the stages of this one body, written as they were, each calling the stage it held below it; each stage is active from the point
@@ -4025,7 +4036,7 @@ function bsplineCampiona(P,U,p,W){
   return o;
 }
 function convertiDxf(D){
-  const iu=+(D.head.$INSUNITS||[0])[0]||0,u={1:25.4,2:304.8,4:1,5:10,6:1000}[iu]||1,o=orig(),d=den(),t0=Date.now();
+  const iu=+(D.head.$INSUNITS||[0])[0]||0,u={1:25.4,2:304.8,3:1609344,4:1,5:10,6:1000,7:1e6,8:2.54e-5,9:0.0254,10:914.4,11:1e-7,12:1e-6,13:1e-3,14:100,15:1e4,16:1e5}[iu]||1,o=orig(),d=den(),t0=Date.now();
   const PX=(x,y)=>[x*u+o[0],o[1]-y*u],mod=a=>((a%DUEPI)+DUEPI)%DUEPI;
   const R={add:[],layer:[],blocchi:[],saltati:{},appross:0,unita:iu,n:0};
   const salta=t=>{R.saltati[t]=(R.saltati[t]||0)+1};
@@ -4073,9 +4084,9 @@ function convertiDxf(D){
           const R=mtextRicco(raw,h,u/d);if(!R.s.trim())break;const g={p:Q(10,20),s:R.s,h};if(R.t)g.t=R.t;if(Math.abs(an)>1e-9)g.ang=an;
           const cl=(att-1)%3,rw=Math.floor((att-1)/3);if(cl===1)g.al='c';else if(cl===2)g.al='d';g.v=['t','m','b'][rw];
           const wd=dxN(e,41,0)*u/d;if(wd>0)g.w=+wd.toFixed(3);const ls=dxN(e,44,1);if(Math.abs(ls-1)>0.01)g.il=+ls.toFixed(3);if(dxN(e,90,0)&3)g.bg=1;add('testo',g,e);break}
-        case 'INSERT':{const nm=dxV(e,2,''),bl=D.blocks.get(nm);if(!bl||nm[0]==='*'){salta('inserimenti senza blocco');break}const sx=dxN(e,41,1),sy=dxN(e,42,1);
+        case 'INSERT':{const nm=dxV(e,2,''),bl=D.blocks.get(nm);if(!bl||(nm[0]==='*'&&!/^\*U/i.test(nm))){salta('inserimenti senza blocco');break}const sx=dxN(e,41,1),sy=dxN(e,42,1);
           if(Math.abs(Math.abs(sx)-Math.abs(sy))>1e-6*Math.max(1,Math.abs(sx))){salta('blocchi con scala diversa in X e Y');break}
-          const id=bloccoImp(nm);if(!id)break;let r=-dxN(e,50,0)*Math.PI/180,sp=false;if(sx<0&&sy<0)r+=Math.PI;else if(sx<0){r+=Math.PI;sp=true}else if(sy<0)sp=true;
+          const id=bloccoImp(nm);if(!id){salta('blocchi che contengono sé stessi');break}let r=-dxN(e,50,0)*Math.PI/180,sp=false;if(sx<0&&sy<0)r+=Math.PI;else if(sx<0){r+=Math.PI;sp=true}else if(sy<0)sp=true;
           const g={b:id,p:Q(10,20),rot:mod(r),sc:Math.abs(sx)||1};if(sp)g.sp=true;add('ins',g,e);break}
         case 'LEADER':{const p=[];let cur=-1;e.c.forEach(([c,v])=>{if(c===10){cur++;p.push(parseFloat(v),0)}else if(c===20&&cur>=0)p[2*cur+1]=parseFloat(v)});const q=[];for(let i=0;i<p.length;i+=2)q.push(...PX(p[i],p[i+1]));if(q.length>=4)add('dir',{p:q},e);break}
         case 'DIMENSION':{const tp=dxN(e,70,0)&7,txo=mtextPulito(dxV(e,1,'')).trim(),addQ=(k,g,e)=>{if(txo&&txo!=='<>')g.tx=txo;add(k,g,e)};
@@ -4107,7 +4118,7 @@ function convertiDxf(D){
     return lista;
   }
   function bloccoImp(nm){
-    if(fatti.has(nm))return fatti.get(nm);if(inCorso.has(nm))return null;inCorso.add(nm);
+    if(inCorso.has(nm))return null;if(fatti.has(nm))return fatti.get(nm);inCorso.add(nm);
     const bl=D.blocks.get(nm),id=nuovoId('blocchi')+R.blocchi.length.toString(36);fatti.set(nm,id);
     R.blocchi.push(Object.assign({id,_r:'blocchi',nome:nm,pv:PX(bl.base[0],bl.base[1]).map(r3),t:t0+R.blocchi.length},/^\*U/i.test(nm)?{nome:'Clone',anon:true}:{}));
     converti(bl.ents,id).forEach(x=>R.add.push(x));inCorso.delete(nm);return id;
@@ -4207,7 +4218,7 @@ function pdfModello(doc,f,ox,oy,pesoFisso){
       doc.saveGraphicsState();if(g.op!=null&&g.op<1&&doc.GState){try{doc.setGState(new doc.GState({opacity:g.op,'stroke-opacity':g.op}))}catch(_){self.__re&&self.__re(_)}}percorso(b);isoleRet(e).forEach(q=>percorso(q));
       if(!R.f){doc.fillEvenOdd();doc.restoreGraphicsState();return}
       doc.clipEvenOdd();doc.discardPath();
-      R.f.forEach(fm=>{const L=lineeRetino(e,fm,b);if(!L)return;if(fm.d){doc.setLineCap('round');doc.setLineWidth(Math.max(0.12,s.lw*kl*1.6));doc.setLineDashPattern([0.001,fm.d*carta],0)}else{doc.setLineCap('butt');doc.setLineDashPattern([],0)}
+      R.f.forEach(fm=>{const L=lineeRetino(e,fm,b);if(!L){avviso('Una campitura è troppo fitta per la sua area e non è stata stampata: aumentane il passo');return}if(fm.d){doc.setLineCap('round');doc.setLineWidth(Math.max(0.12,s.lw*kl*1.6));doc.setLineDashPattern([0.001,fm.d*carta],0)}else{doc.setLineCap('butt');doc.setLineDashPattern([],0)}
         L.forEach(l=>{doc.moveTo(X(l[0]),Y(l[1]));doc.lineTo(X(l[2]),Y(l[3]))});doc.stroke()});
       doc.setLineDashPattern([],0);doc.setLineCap('butt');doc.restoreGraphicsState();return}
     if(e.k==='punto'){const q=0.8*carta,c=[X(g.c[0]),Y(g.c[1])];doc.setLineDashPattern([],0);doc.line(c[0]-q,c[1]-q,c[0]+q,c[1]+q);doc.line(c[0]+q,c[1]-q,c[0]-q,c[1]+q);return}
@@ -4281,7 +4292,8 @@ function tavGeo(t){
     const c=t.c||[0,0],sc=G.sc;G.mx0=c[0]-G.aw*sc/2;G.my0=c[1]-G.ah*sc/2;return G}:s1;
   return s2.apply(this,arguments);
 }
-function tavSet(patch){const t=tavAtt();if(!t)return;const n=Object.assign({},t,patch);if(patch.cart)n.cart=Object.assign({},t.cart||{},patch.cart);salva('tavole',t.id,'set',n);ricomponi();richiedi('sopra')}
+function tavSet(patch){const t=tavAtt();if(!t)return;const n=Object.assign({},t,patch);if(patch.cart)n.cart=Object.assign({},t.cart||{},patch.cart);n._r='tavole';
+  const cmd={add:[n],del:[Object.assign({},t,{_r:'tavole'})]};esegui(cmd,false);registraU(cmd,'tav:'+t.id+':'+Object.keys(patch).sort().join(','));richiedi('sopra')}
 function estremiModello(){let x0=1e18,y0=1e18,x1=-1e18,y1=-1e18;const u=b=>{x0=Math.min(x0,b.x0);y0=Math.min(y0,b.y0);x1=Math.max(x1,b.x1);y1=Math.max(y1,b.y1)};
   tratti.forEach(t=>{if(visibileT(t))u(geom(t).b)});MOS.cad.forEach(e=>{if(visibileE(e))u(bbE(e))});return x0>x1?null:{x0,y0,x1,y1}}
 function nuovaTavola(){
@@ -5111,7 +5123,8 @@ const ICO={occhio:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" st
   piu:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
   matita:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 20l4-1 11-11-3-3L5 16z"/></svg>'};
 function ico(svg,titolo,on,fn,spento){const b=document.createElement('button');b.className='ico'+(spento?' spento':'');b.innerHTML=svg;b.title=titolo;b.setAttribute('aria-label',titolo);if(on!=null)b.setAttribute('aria-pressed',String(on));b.onclick=fn;return b}
-function modLayer(l,patch){const n=Object.assign({},l,patch);delete n._r;n._r='layer';salva('layer',l.id,'set',n);ricomponi()}
+function modLayer(l,patch){const n=Object.assign({},l,patch);delete n._r;n._r='layer';const v=Object.assign({},MOS.layer.get(l.id)||l,{_r:'layer'});
+  const cmd={add:[n],del:[v]};esegui(cmd,false);registraU(cmd,'layer:'+l.id+':'+Object.keys(patch).sort().join(','))}
 /* SC2 (owner, 25.11.2026): rendiLayer in one body.
    The layers are the stages of this one body, written as they were, each calling the stage it held below it; each stage is active from the point
    of the loading where its layer stood (rendiLayer_FASI). */
@@ -5450,10 +5463,10 @@ function apriCmd(ch){cmdMsg='';storIx=-1;cmdSel=0;cmd.hidden=false;cIn.value=ch|
 function chiudiCmd(){cmd.hidden=true;cIn.value='';cmdMsg='';cUl.textContent='';if(document.activeElement===cIn)cIn.blur()}
 function cmdEsegue(c){cmdUlt=c;c.f()}
 function puntoScritto(t){
-  const s=t.replace(/\s+/g,'').replace(/°$/,''),nn=x=>parseFloat(String(x).replace(',','.')),o=orig(),last=ULTIMO()||o;let m;
-  if((m=/^=([-+]?[\d.,]+);([-+]?[\d.,]+)$/.exec(s)))return [o[0]+nn(m[1]),o[1]-nn(m[2])];
-  if((m=/^@([-+]?[\d.,]+);([-+]?[\d.,]+)$/.exec(s)))return [last[0]+nn(m[1]),last[1]-nn(m[2])];
-  if((m=/^@([-+]?[\d.,]+)<([-+]?[\d.,]+)$/.exec(s))){const d=nn(m[1]),a=nn(m[2])*Math.PI/180;return [last[0]+d*Math.cos(a),last[1]-d*Math.sin(a)]}
+  const s=t.replace(/\s+/g,'').replace(/°$/,''),nn=x=>parseFloat(String(x).replace(',','.')),o=orig(),last=ULTIMO()||o;let m;const N='([-+]?(?:\\d+(?:[.,]\\d+)?|[.,]\\d+))';
+  if((m=new RegExp('^='+N+';'+N+'$').exec(s)))return [o[0]+nn(m[1]),o[1]-nn(m[2])];
+  if((m=new RegExp('^@'+N+';'+N+'$').exec(s)))return [last[0]+nn(m[1]),last[1]-nn(m[2])];
+  if((m=new RegExp('^@'+N+'<'+N+'$').exec(s))){const d=nn(m[1]),a=nn(m[2])*Math.PI/180;return [last[0]+d*Math.cos(a),last[1]-d*Math.sin(a)]}
   return null}
 function cmdEsegui(t0){const t=t0.trim();
   if(!t){chiudiCmd();if(cmdUlt)cmdEsegue(cmdUlt);return}
@@ -5679,7 +5692,7 @@ function filtroTav(){if(TAV_FILTRO!==null)return TAV_FILTRO||null;return antepri
 ['esportaPng','esportaPdf','esportaDxf'].forEach(n=>{const f={esportaPng,esportaPdf,esportaDxf}[n],w=async function(){const lib=TAV_FILTRO===null;if(lib)TAV_FILTRO=false;try{return await f.apply(this,arguments)}finally{if(lib)TAV_FILTRO=null}};if(n==='esportaPng')esportaPng=w;else if(n==='esportaPdf')esportaPdf=w;else esportaDxf=w});
 const soloCache={k:'',s:null};
 function soloSet(t){const v=t.vis||{},k=t.id+'|'+(v.solo||[]).join(',')+'|'+datiVer;if(soloCache.k===k)return soloCache.s;
-  const s=new Set(v.solo||[]);MOS.cad.forEach(e=>{const g=e.g||{};if((e.k==='quota'&&((g.ra&&s.has(g.ra.id))||(g.rb&&s.has(g.rb.id))||(g.rif&&s.has(g.rif))))||(e.k==='retino'&&g.rif&&s.has(g.rif)))s.add(e.id)});
+  const s=new Set(v.solo||[]);let n=-1;while(n!==s.size){n=s.size;MOS.cad.forEach(e=>{if(s.has(e.id))return;const g=e.g||{};if((e.k==='quota'&&((g.ra&&s.has(g.ra.id))||(g.rb&&s.has(g.rb.id))||(g.rif&&s.has(g.rif))))||(e.k==='retino'&&g.rif&&s.has(g.rif)))s.add(e.id)})}
   soloCache.k=k;soloCache.s=s;return s}
 /* SC2 (owner, 25.11.2026): visTav in one body.
    The layers are the stages of this one body, written as they were, each calling the stage it held below it; each stage is active from the point
@@ -5881,7 +5894,7 @@ function cartiglioDxf(TV,w,nh,own){const G=TV.G,PX=x=>+x.toFixed(4),PY=y=>+(G.H-
    FP7 le tavole salvate conservano le misure. Allungati con nomi e misure della UNI EN ISO 5457. Cartiglio laterale da 210 mm di altezza; verticale e più bassi col cartiglio in basso, fase a parte. */
 const fmtPers=()=>(foglio().formati||[]);
 function salvaFormati(L){fogliSet({formati:L});rendiTavole();richiedi()}
-function nuovoFormato(w,h,nome){w=Math.round(+String(w).replace(',','.'));h=Math.round(+String(h).replace(',','.'));
+function nuovoFormato(w,h,nome){w=Math.round(+String(w).replace(',','.')*10)/10;h=Math.round(+String(h).replace(',','.')*10)/10;
   if(!(w>0&&h>0)){notaEx('Scrivi larghezza e altezza in millimetri');return null}
   if(Math.min(w,h)<148){notaEx('Nessuna tavola ha un lato sotto i 148 mm');return null}
   if(w>5000||h>5000){notaEx('Il formato massimo è 5000 mm per lato');return null}
@@ -5904,7 +5917,7 @@ let filtroFin=(t,f)=>({id:t.id+'/'+f.id,vis:f.vis||{},sost:f.sost||null,fg:f.fg&
 const recFin=f=>{const o={id:f.id,x:r1m(f.x),y:r1m(f.y),w:r1m(f.w),h:r1m(f.h),c:f.c,sc:f.sc};['vis','sost','tit'].forEach(k=>{if(f[k]!=null&&f[k]!=='')o[k]=f[k]});return o};
 function finSet(id,patch){const t=tavAtt();if(!t)return;
   if(!(t.fin&&t.fin.length)&&Object.keys(patch).every(k=>['c','sc','vis','sost','tit'].includes(k))){tavSet(patch);richiedi();return}
-  const L=(t.fin&&t.fin.length?t.fin:[recFin(finestre(t)[0])]).map(f=>Object.assign({},f)),f=L.find(x=>x.id===id)||L[0];
+  const L=(t.fin&&t.fin.length?t.fin:[recFin(finestre(t)[0])]).map(f=>Object.assign({},f)),f=L.find(x=>x.id===id)||(t.fin&&t.fin.length?null:L[0]);if(!f)return;
   Object.assign(f,patch);Object.keys(f).forEach(k=>{if(f[k]==null||f[k]==='')delete f[k]});tavSet({fin:L});richiedi()}
 const visAtt=t=>{const f=finAtt(t);return JSON.parse(JSON.stringify((f&&f.vis)||{}))};
 function visSalva(v){const t=tavAtt();if(!t)return;finSet(finAtt(t).id,{vis:v})}
@@ -6110,7 +6123,7 @@ function espr(s,nomi,base){/* + - * / ^ ( ), numeri con unità (mm cm m °), nom
   const prim=()=>{const t=T[p++];if(!t)throw new Error('incompleta');if(t.q)return t.q;if(t.op==='('){const v=som();if(!T[p]||T[p].op!==')')throw new Error('parentesi');p++;return v}
     if(t.op==='-'){const v=pot();return {v:-v.v,d:v.d}}if(t.op==='+')return pot();
     if(t.id){if(F[t.id]&&T[p]&&T[p].op==='('){p++;const a=[som()];while(T[p]&&T[p].op===','){p++;a.push(som())}if(!T[p]||T[p].op!==')')throw new Error('parentesi');p++;
-        if(t.id==='sqrt'){const x=a[0];return {v:Math.sqrt(x.v),d:x.d/2}}const d=Math.max(...a.map(x=>x.d)),A=a.map(x=>x.d===d?x:lung(x));return {v:F[t.id](...A.map(x=>x.v)),d}}
+        if(t.id==='sqrt'){const x=a[0];return {v:Math.sqrt(x.v),d:x.d/2}}const d=Math.max(...a.map(x=>x.d));if(a.some(x=>x.d!==d&&!(x.d===0&&d===1)))throw new Error('misure non omogenee');const A=a.map(x=>x.d===d?x:lung(x));return {v:F[t.id](...A.map(x=>x.v)),d}}
       const v=nomi(t.id);if(v==null)throw new Error('«'+t.id+'» non esiste');return v}throw new Error('segno inatteso')};
   const pot=()=>{let v=prim();while(T[p]&&T[p].op==='^'){p++;const e=pot();if(e.d!==0)throw new Error('esponente con unità');v={v:Math.pow(v.v,e.v),d:v.d*e.v}}return v};
   const mol=()=>{let v=pot();while(T[p]&&(T[p].op==='*'||T[p].op==='/')){const o=T[p++].op,w=pot();v=o==='*'?{v:v.v*w.v,d:v.d+w.d}:{v:v.v/w.v,d:v.d-w.d}}return v};
@@ -6120,7 +6133,7 @@ function valoriParam(){const P=[...MOS.parametri.values()],perNome=new Map(P.map
   const v=n=>{if(val.has(n))return val.get(n);const q=perNome.get(n);if(!q)return null;if(corso.has(n))throw new Error('formula circolare');corso.add(n);
     try{const x=espr(q.expr,v,base);val.set(n,x);return x}finally{corso.delete(n)}};
   P.forEach(q=>{try{v(q.nome)}catch(e){err.set(q.id,e.message)}});return {val,err,perNome}}
-const valoreEspr=(s,ang)=>{const V=valoriParam(),r=espr(s,n=>V.val.has(n)?V.val.get(n):null,uMod());if(ang)return r.v;if(r.d===0)return r.v*uMod();if(r.d===1)return r.v;throw new Error('il risultato non è una lunghezza')};
+const valoreEspr=(s,ang)=>{const V=valoriParam(),r=espr(s,n=>V.val.has(n)?V.val.get(n):null,uMod());if(ang){if(r.d!==0)throw new Error('un angolo non ha unità di lunghezza');return r.v}if(r.d===0)return r.v*uMod();if(r.d===1)return r.v;throw new Error('il risultato non è una lunghezza')};
 const fmtMis=(x)=>!x?'':x.d===0?String(+x.v.toFixed(4)).replace('.',','):x.d===1?testoQuota(x.v)+' '+(foglio().qu||'cm'):String(+x.v.toFixed(2)).replace('.',',')+' (dim. '+x.d+')';
 /* ---------- vincoli: dati, gruppi, sistema per il risolutore ---------- */
 const VNOMI={oriz:'Orizzontale',vert:'Verticale',par:'Parallele',perp:'Perpendicolari',ugu:'Uguali',coinc:'Coincidenti',tang:'Tangenti',fisso:'Fisso',lung:'Lunghezza',raggio:'Raggio',ang:'Angolo',dist:'Quota che comanda'};
@@ -6200,11 +6213,11 @@ async function risolvi(seme,opz){
   const s0=async function(seme,opz){opz=opz||{};const P=await pgcs(),grs=gruppiV(seme),agg=[],vecchi=[];let conflitti=0;
   grs.forEach(g=>{const prova=(fissi,fp)=>{const w=P.nuovo();try{const S=sistema(g,fissi,fp);w.push_primitives_and_params(S.prim);const st=w.solve();w.apply_solution();
         const conf=w.has_gcs_conflicting_constraints(),red=w.has_gcs_redundant_constraints();let dof=null;try{dof=w.gcs.dof()}catch(e){self.__re&&self.__re(e)}
-        return {ok:(st===0||st===1)&&!conf,st,conf,red,dof,P:w.sketch_index.get_primitives(),cv:conf?w.get_gcs_conflicting_constraints():[],err:S.errori}}finally{try{w.destroy_gcs_module()}catch(e){self.__re&&self.__re(e)}}};
+        return {ok:(st===0||st===1)&&!conf&&!(S.errori&&S.errori.length),st,conf,red,dof,P:w.sketch_index.get_primitives(),cv:conf?w.get_gcs_conflicting_constraints():[],err:S.errori}}finally{try{w.destroy_gcs_module()}catch(e){self.__re&&self.__re(e)}}};
     let r=(opz.fissi&&opz.fissi.size)||(opz.ancore&&opz.ancore.size)?prova(opz.fissi,opz.ancore):null,diag=null;if(!r||!r.ok){const r2=opz.ancore2&&opz.ancore2.size?prova(null,opz.ancore2):null;if(r2&&r2.ok){r=r2;diag=prova(null)}else{r=prova(null);diag=r}}else diag=prova(null);
     const stato=r.conf||!r.ok?'conflitto':diag.dof===0?'completo':'libero';r.dof=diag.dof;g.ents.forEach(id=>STATO_V.set(id,{stato,dof:r.dof,cv:r.cv,red:r.red}));
     if(!r.ok){conflitti++;return}leggiSoluzione(r.P,g).forEach(n=>{agg.push(n);vecchi.push(MOS.cad.get(n.id))})});
-  if(agg.length){RISOLVO=true;try{esegui({add:agg,del:vecchi},false);const c=opz.unisci;if(c&&undoS.includes(c)){agg.forEach(n=>{const i=c.add.findIndex(o=>o.id===n.id&&(o._r||'tratti')==='cad');if(i>=0)c.add[i]=n;else c.add.push(n)});
+  if(agg.length&&!conflitti){RISOLVO=true;try{esegui({add:agg,del:vecchi},false);const c=opz.unisci;if(c&&undoS.includes(c)){agg.forEach(n=>{const i=c.add.findIndex(o=>o.id===n.id&&(o._r||'tratti')==='cad');if(i>=0)c.add[i]=n;else c.add.push(n)});
         vecchi.forEach(o=>{if(!c.del.some(x=>x.id===o.id)&&!c.add.some(x=>x.id===o.id&&x!==agg.find(n=>n.id===o.id)))c.del.push(o)})}}finally{RISOLVO=false}}
   if(conflitti)notaV('Vincoli in conflitto: il disegno non è stato cambiato. Toglierne uno risolve.');rendiParam();richiedi('sopra');return {conflitti,n:agg.length}};
   const s1=on('s1')?function(seme,opz){opz=opz||{};const c=opz.unisci;
@@ -6380,8 +6393,8 @@ let colScelta=null;
   const [d2,p2,m2]=piuMeno(()=>{if(!sel.size){avviso('Scegli prima gli oggetti della nuova collezione');return}$('nuovaCol').onclick()},()=>togliCol(),'Nuova collezione dalla selezione','Sciogli la collezione scelta');$('prCol').hidden=true;$('prCol').after(d2);d2.id='pmCol';m2.id='togliCol';p2.id='piuCol'})();
 const BASE_LY=new Set(LAYER_BASE.map(l=>l.id));
 function togliLayer(){const id=S.layerAtt,l=layers.get(id);if(!l||BASE_LY.has(id)){avviso('I layer di base restano: scegli come attivo un layer creato da te');return}
-  const mem=[];MOS.cad.forEach(e=>{if(e.l===id)mem.push(e)});if(mem.length)esegui({add:mem.map(e=>fattaEnt(Object.assign({},e,{l:'generale'}))),del:mem});
-  salva('layer',id,'del',l);S.layerAtt='generale';salvaPref();ricomponi();rendiLayer(true);if(mem.length)avviso('Layer eliminato: '+mem.length+(mem.length===1?' oggetto passa':' oggetti passano')+' in Generale')}
+  const mem=[],tr=[];MOS.cad.forEach(e=>{if(e.l===id)mem.push(e)});MOS.tratti.forEach(t=>{if(t.l===id)tr.push(t)});
+  esegui({add:mem.map(e=>fattaEnt(Object.assign({},e,{l:'generale'}))).concat(tr.map(t=>{const o=Object.assign({},t);delete o.l;return o})),del:mem.concat(tr,[Object.assign({},MOS.layer.get(id)||l,{_r:'layer'})])});S.layerAtt='generale';salvaPref();ricomponi();rendiLayer(true);if(mem.length+tr.length)avviso('Layer eliminato: '+(mem.length+tr.length)+(mem.length+tr.length===1?' elemento passa':' elementi passano')+' in Generale')}
 function togliCol(){const k=colScelta&&MOS.collezioni.get(colScelta);if(!k){avviso('Scegli una collezione toccandone la riga');return}const mem=[];MOS.cad.forEach(e=>{if(e.col===k.id)mem.push(e)});
   if(mem.length)esegui({add:mem.map(e=>{const o=Object.assign({},e);delete o.col;return fattaEnt(o)}),del:mem});salva('collezioni',k.id,'del',k);colScelta=null;ricomponi();rendiLayer(true)}
 rendiLayer_FASI.add('s2');
@@ -6437,7 +6450,7 @@ function affineE(e,O,sx,sy){const uni=Math.abs(sx-sy)<1e-9;if(uni)return trasfor
     case 'dir':n=Object.assign({},g,{p:cp(g.p)});break;case 'testo':n=Object.assign({},g,{p:M(g.p)});break;
     case 'cerchio':k='ellisse';n={c:M(g.c),rx:g.r*sx,ry:g.r*sy,rot:0};break;case 'arco':k='ellisse';n={c:M(g.c),rx:g.r*sx,ry:g.r*sy,rot:0,a0:g.a0,a1:g.a1};break;
     case 'ellisse':{const r=((g.rot||0)%Math.PI+Math.PI)%Math.PI;if(r<1e-9||Math.abs(r-Math.PI)<1e-9)n=Object.assign({},g,{c:M(g.c),rx:g.rx*sx,ry:g.ry*sy});else if(Math.abs(r-Math.PI/2)<1e-9)n=Object.assign({},g,{c:M(g.c),rx:g.rx*sy,ry:g.ry*sx});else return null;break}
-    case 'ins':n=Object.assign({},g,{p:M(g.p)});break;case 'retino':return e;default:return null}
+    case 'ins':return null;case 'retino':return e;default:return null}
   const o=Object.assign({},e,{k,g:arrotondaG(n)});if(e.pv)o.pv=M(e.pv).map(r3);return fattaEnt(o)}
 function ingombroInsieme(es,O,W,H,b){const sx=W/(b.x1-b.x0||1),sy=H/(b.y1-b.y0||1);if(!(sx>0)||!(sy>0)){avviso('Misura non valida');return}
   const add=[],del=[];let saltati=0;es.forEach(e=>{const n=affineE(e,O,(b.x1-b.x0)>1e-9?sx:1,(b.y1-b.y0)>1e-9?sy:1);if(!n){saltati++;return}if(n!==e){add.push(n);del.push(e)}});
@@ -6914,7 +6927,7 @@ function creaFinCarta(p0,p1){const t=tavAtt();if(!t)return;const G=tavGeo(t),lim
   const L=listaFin(t),id=idCasuale('w'),f={id,x,y,w,h,c,sc};if(fs){f.fs=1;f.sg=1}{const fa=fgAtt();if(fa!==fgPrimo())f.fg=fa}L.push(f);tavSet({fin:L});FSEL=id;S.finAtt=id;rendiTavole();
   avviso(fs?'Il disegno non entra a scala normalizzata: finestra fuori scala, con scala grafica':'Finestra a 1:'+sc)}
 function fuoriScala(f){const R=estremiFin(f);if(!R||!isFinite(R.x0)){avviso('Il modello è vuoto');return}
-  const mw=R.x1-R.x0,mh=Math.max(R.y1-R.y0,1e-6),sc=Math.round(Math.max(mw/(f.w*0.92),mh/(f.h*0.92))*100)/100;
+  const mw=R.x1-R.x0,mh=Math.max(R.y1-R.y0,1e-6),s0=Math.max(mw/(f.w*0.92),mh/(f.h*0.92)),sc=+s0.toPrecision(4);if(!(sc>0)||!isFinite(sc)){avviso('Il modello è troppo piccolo per una scala');return}
   finSet(f.id,{sc,c:[(R.x0+R.x1)/2,(R.y0+R.y1)/2],fs:1,sg:1});aggCtx();avviso('Fuori scala: il disegno intero entra nella finestra, con scala grafica')}
 function togliFin(f){const t=tavAtt();if(!t)return;const L=listaFin(t);if(L.length<2){avviso('Una tavola ha almeno una finestra');return}
   tavSet({fin:L.filter(x=>x.id!==f.id)});FSEL=null;S.finAtt='';aggCtx();richiedi('sopra')}
@@ -7137,7 +7150,7 @@ const isT=e=>!!e&&!e.g&&Array.isArray(e.p);
 var nuovoT_FASI=new Set();
 function nuovoT(t,patch,nuovo){
   const on=k=>!!(nuovoT_FASI&&nuovoT_FASI.has(k));
-  const s0=function(t,patch,nuovo){const o={id:nuovo?nuovoId('tratti'):t.id,p:t.p,c:t.c,w:t.w,t:nuovo?Date.now():r3((t.t||0)+0.001)};
+  const s0=function(t,patch,nuovo){const o={id:nuovo?nuovoId('tratti'):t.id,p:t.p.slice(),c:t.c,w:t.w,t:nuovo?Date.now():r3((t.t||0)+0.001)};
   if(t.pr)o.pr=t.pr.slice();if(t.ti)o.ti=t.ti.slice();if(t.l)o.l=t.l;if(t.tv)o.tv=t.tv;Object.assign(o,patch||{});o._r='tratti';return o};
   const s1=on('s1')?function(t,patch,nuovo){const o=s0(t,patch,nuovo);if(t.pv&&!(patch&&'pv' in patch))o.pv=t.pv.slice();if(patch&&patch.pv===null)delete o.pv;return o}:s0;
   const s2=on('s2')?function(t,patch,nuovo){const o=s1(t,patch,nuovo);if(patch&&'ax' in patch){if(patch.ax)o.ax=patch.ax;else delete o.ax}else if(t.ax)o.ax=t.ax;return o}:s1;
@@ -7282,7 +7295,8 @@ COMANDI.forEach(c=>{if(c.ab==='CAR')c.n='Impaginazione della tavola'});
    SA2 Ctrl + Maiusc + A sceglie tutto lo spazio modello, qualunque sia lo zoom e il punto inquadrato.
    SA3 In entrambi i casi solo gli oggetti visibili e non bloccati, CAD e tratti a mano; sulla carta, quelli della tavola. */
 function scegliTutto(tutto){if(S.tool!=='sel')strumento('sel');sel.clear();pivotTemp=null;
-  const v=rettVista(),R=[v.x0,v.y0,v.x1,v.y1],ok=(o,b)=>tutto||toccaRett(o,R,b);
+  const v=rettVista(),R=[v.x0,v.y0,v.x1,v.y1],sch=b=>{if(!V.r)return true;const C=[[b.x0,b.y0],[b.x1,b.y0],[b.x1,b.y1],[b.x0,b.y1]].map(q=>w2s(q[0],q[1])),xs=C.map(q=>q[0]),ys=C.map(q=>q[1]);
+    return Math.max(...xs)>=0&&Math.min(...xs)<=V.W&&Math.max(...ys)>=0&&Math.min(...ys)<=V.H},ok=(o,b)=>tutto||(toccaRett(o,R,b)&&sch(b));
   MOS.cad.forEach(e=>{if(visibileE(e)&&!bloccatoE(e)&&!nascosti.has(e.id)&&ok(e,bbE(e)))sel.add(e.id)});
   tratti.forEach(t=>{if(!nascosti.has(t.id)&&visibileT(t)&&!bloccatoT(t)&&t.l!==LY_CONV&&ok(t,geom(t).b))sel.add(t.id)});
   aggCtx();richiedi('sopra');if(!sel.size)avviso('Nessun oggetto da scegliere')}
@@ -7817,7 +7831,7 @@ function rcAnelli(e){const c=contorno(e);if(!c||c.length<6)return null;const r=[
 function rcArea(mp){let A=0;(mp||[]).forEach(pg=>pg.forEach((rg,j)=>{let a=0;for(let i=0,k=rg.length-1;i<rg.length;k=i++)a+=(rg[k][0]+rg[i][0])*(rg[k][1]-rg[i][1]);A+=(j?-1:1)*Math.abs(a/2)}));return A}
 function rcDentro(pg,P){const flat=rg=>rg.flat();if(!dentroPoly(flat(pg[0]),P[0],P[1]))return false;return !pg.slice(1).some(h=>dentroPoly(flat(h),P[0],P[1]))}
 function rcComp(mp,P){if(!mp||!mp.length)return null;const d=mp.find(pg=>rcDentro(pg,P));if(d)return d;
-  let best=null,bd=Infinity;mp.forEach(pg=>{const r=pg[0];for(const q of r){const dd=Math.hypot(q[0]-P[0],q[1]-P[1]);if(dd<bd){bd=dd;best=pg}}});return best}
+  let best=null,bd=Infinity;mp.forEach(pg=>{const r=pg[0];for(let i=0;i<r.length;i++){const dd=distSeg(P,r[i],r[(i+1)%r.length]);if(dd<bd){bd=dd;best=pg}}});return bd<=0.1*den()?best:null}
 function rcRegione(dentro,fuori,P){let R=null;
   for(const e of dentro){const a=rcAnelli(e);if(!a)continue;R=R?PC.intersection(R,a):a;if(!R.length)return null}
   if(!R)return null;for(const e of fuori){const a=rcAnelli(e);if(a)R=PC.difference(R,a)}return rcComp(R,P)}
@@ -7891,7 +7905,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&soBox){soChiudi();e.stopImme
 /* ---------- 63. Testata del menu del logo (titolare, 22.11.2026) ----------
    TM1 «Gesto», poi «di Lab DeMazur» in un corpo più piccolo, poi il motto; la versione del programma a fine riga, tenue.
    TM2 La versione è «v0.» seguito dal numero della fase pubblicata. */
-const VERSIONE_GESTO='0.131';
+const VERSIONE_GESTO='0.135';
 (()=>{const t=document.querySelector('.lmenu .lmT');if(!t)return;t.innerHTML='<b>Gesto</b><i class="lmDi">di Lab DeMazur</i><span class="lmMotto">Tutto comincia da un gesto</span><span class="lmVer" title="Versione di Gesto Pulse">v'+VERSIONE_GESTO+'</span>'})();
 {const st=document.createElement('style');st.textContent='.lmT{flex-wrap:wrap;row-gap:2px}.lmT .lmDi{font:500 12px var(--sans);font-style:normal;color:var(--fg);opacity:.85;margin-left:-3px}.lmT .lmMotto{font-size:11px;letter-spacing:.06em;color:var(--muted)}.lmT .lmVer{margin-left:auto;font-size:10px;letter-spacing:.04em;color:var(--muted);font-variant-numeric:tabular-nums}@media (max-width:520px){.lmT .lmVer{order:2}.lmT .lmMotto{order:3;flex-basis:100%}}';document.head.appendChild(st)}
 
@@ -8221,7 +8235,7 @@ function vrAnima(r1,cx,cy){r1=vrNorm(r1);cancelAnimationFrame(vrAnimId);const d=
   vrAnimId=requestAnimationFrame(passo)}
 function vrNord(){vrAnima(0,V.W/2,V.H/2)}
 const vrGradi=r=>{let g=-vrNorm(r)*180/Math.PI;g=Math.round(g*100)/100;if(Object.is(g,-0))g=0;return String(g).replace('.',',')+'°'};
-function vrDaGradi(t){const g=parseFloat(String(t).replace(',','.').replace('°',''));return isFinite(g)?vrNorm(-g*Math.PI/180):null}
+function vrDaGradi(t){const q=String(t).trim();if(!/^[-+]?(\d+([.,]\d+)?|[.,]\d+)\s*°?$/.test(q))return null;const g=parseFloat(q.replace(',','.').replace('°',''));return isFinite(g)?vrNorm(-g*Math.PI/180):null}
 
 /* VR4: un testo che sullo schermo verrebbe capovolto si ribalta attorno al proprio centro */
 function vrCapo(t){const c=Math.cos(t);return c<-1e-6||(Math.abs(c)<=1e-6&&Math.sin(t)>0)}
@@ -8295,7 +8309,7 @@ function vrViste(){const f=foglio();let l=Array.isArray(f.viste)?f.viste:[];
   return l}
 function vrScrivi(l){vsQuiet=true;try{fogliSet({viste:l.length?l:undefined})}finally{vsQuiet=false}}
 function vsEntry(name,C,r,visPx){const e={name:String(name||'').trim()||'Vista',cx:+(C[0]/1000).toFixed(6),cy:+(-C[1]/1000).toFixed(6)},a=vrNorm(-r);if(a)e.r=+a.toFixed(9);e.size=+(visPx/1000).toFixed(6);return e}
-function vrSalva(nome){const l=vrViste(),n=l.filter(vsValid).length;l.push(vsEntry(String(nome||'').trim()||('Vista '+(n+1)),s2w(V.W/2,V.H/2),V.r,Math.min(V.W,V.H)/V.s));vrScrivi(l);return l.length}
+function vrSalva(nome){const l=vrViste(),n=l.filter(vsValid).length;l.push(vsEntry(String(nome||'').trim()||('Vista '+(n+1)),s2w(V.W/2,V.H/2),V.r,Math.min(V.W,V.H)/V.s));vsQuiet=true;try{fogliSetU({viste:l})}finally{vsQuiet=false}return l.length}
 function vrApri(v){if(IMPAG||!vsValid(v))return;cancelAnimationFrame(vrAnimId);vrImposta(-(v.r||0));V.s=Math.min(50,Math.max(0.002,Math.min(V.W,V.H)/(v.size*1000)));
   const q=vrA([v.cx*1000,-v.cy*1000]);V.ox=V.W/2-q[0]*V.s;V.oy=V.H/2-q[1]*V.s;cambioVista()}
 function vrChiudi(){if(!vrM)return;vrM.remove();vrM=null;vrNuova=false;removeEventListener('pointerdown',vrFuori,true);removeEventListener('keydown',vrEsc,true)}
@@ -8315,7 +8329,7 @@ function vrRiempi(){const m=vrM;if(!m)return;m.textContent='';const el=(t,c,x)=>
   riga('Nord','0°',V.r===0,()=>{vrChiudi();vrNord()});
   const C=s2w(V.W/2,V.H/2),side=Math.min(V.W,V.H)/V.s/1000;
   vrViste().forEach((v,i)=>{if(!vsValid(v))return;riga(v.name,vrGradi(-(v.r||0)),Math.abs(vrNorm(-(v.r||0)-V.r))<1e-6&&Math.abs(v.size-side)<1e-4*side&&Math.hypot(v.cx*1000-C[0],-v.cy*1000-C[1])*V.s<0.5,
-    ()=>{vrChiudi();vrApri(v)},()=>{const l=vrViste().slice();l.splice(i,1);vrScrivi(l);vrRiempi()})});
+    ()=>{vrChiudi();vrApri(v)},()=>{const l=vrViste().slice();l.splice(i,1);vsQuiet=true;try{fogliSetU({viste:l.length?l:null})}finally{vsQuiet=false}vrRiempi()})});
   m.appendChild(el('div','vrSep'));
   if(vrNuova){const r=el('div','vrIn'),inp=el('input');inp.type='text';inp.value='Vista '+(vrViste().filter(vsValid).length+1);inp.setAttribute('aria-label','Nome della vista');inp.maxLength=60;
     const ok=el('button','vrOk','Salva');ok.type='button';const fai=()=>{vrSalva(inp.value);vrNuova=false;vrRiempi()};ok.onclick=fai;
@@ -8610,7 +8624,7 @@ function devOne(X,G,lim){const {grid,cs,Y}=G;let mx=0;for(const P of X){const ci
     if(best>lim)return Infinity;if(best>mx)mx=best}return mx}
 /* largest distance between two sampled shapes, both ways; Infinity as soon as it exceeds lim */
 function deviation(A,B,lim,GA){if(A.length<2||B.length<2)return Infinity;if(!isFinite(lim))return Math.max(devOneSlow(A,B),devOneSlow(B,A));const cs=Math.max(lim,1e-9);
-  const a=devOne(B,GA||devGrid(A,cs),lim);if(!isFinite(a))return Infinity;const b=devOne(A,devGrid(B,cs),lim);return isFinite(b)?Math.max(a,b):Infinity}
+  let a=devOne(B,GA||devGrid(A,cs),lim);if(!isFinite(a))a=devOneSlow(B,A);let b=devOne(A,devGrid(B,cs),lim);if(!isFinite(b))b=devOneSlow(A,B);return Math.max(a,b)}
 function devOneSlow(X,Y){let mx=0;for(const P of X){let best=Infinity;for(let k=0;k+1<Y.length;k++){const r=projSeg(Y[k],Y[k+1],P);if(r.d<best)best=r.d}if(best>mx)mx=best}return mx}
 
 /* points tied to constraints or associated dimensions */
@@ -8942,7 +8956,7 @@ function pfBarShow(){pfBar.textContent='';if(!PF.sel.length){pfBar.hidden=true;r
 
 /* ---- PF5, PF6: export into the original file ---- */
 function pfMat(T,H){/* overlay space (pt, y up) -> pdf user space: inverse of the viewport transform after the flip */
-  const [a,b,c,d,e,f]=T,det=a*d-b*c,I=[d/det,-b/det,-c/det,a/det,(c*f-d*e)/det,(b*e-a*f)/det],S=[1,0,0,-1,0,H];
+  const [a,b,c,d,e,f]=T,det=a*d-b*c;if(!isFinite(det)||Math.abs(det)<1e-12||![e,f,H].every(isFinite))throw new Error('trasformazione della pagina non valida');const I=[d/det,-b/det,-c/det,a/det,(c*f-d*e)/det,(b*e-a*f)/det],S=[1,0,0,-1,0,H];
   return [I[0]*S[0]+I[2]*S[1],I[1]*S[0]+I[3]*S[1],I[0]*S[2]+I[2]*S[3],I[1]*S[2]+I[3]*S[3],I[0]*S[4]+I[2]*S[5]+I[4],I[1]*S[4]+I[3]*S[5]+I[5]]}
 function pfCiSonoSegni(b){const x0=b.x,y0=b.y,x1=b.x+b.w,y1=b.y+b.h,in_=q=>q&&q.x1>=x0&&q.x0<=x1&&q.y1>=y0&&q.y0<=y1;
   if((b.pdf.im||[]).length)return true;for(const t of tratti.values())if(visibileT(t)&&in_(geom(t).b))return true;
@@ -9142,7 +9156,7 @@ function dcNuovaCartella(p){
   return s1.apply(this,arguments);
 }
 function dcFigli(p){return dcCartelle().filter(c=>(dcEsiste(c.p)?c.p:'')===(p||''))}
-function dcSotto(p){const o=[p];dcFigli(p).forEach(c=>o.push(...dcSotto(c.id)));return o}
+function dcSotto(p,visti){visti=visti||new Set();if(visti.has(p))return [];visti.add(p);const o=[p];dcFigli(p).forEach(c=>o.push(...dcSotto(c.id,visti)));return o}
 function dcEliminaCartella(id){const c=dcCartelle().find(x=>x.id===id);if(!c)return;const p=dcEsiste(c.p)?c.p:'';
   ordineTav().filter(t=>t.dir===id).forEach(t=>{const n=Object.assign({},t);if(p)n.dir=p;else delete n.dir;salva('tavole',t.id,'set',n)});
   dcSalvaCartelle(dcCartelle().filter(x=>x.id!==id).map(x=>x.p===id?Object.assign({},x,p?{p}:{p:undefined}):x));ricomponi()}
@@ -10901,7 +10915,15 @@ function pgTuttiAsset(){const s=new Set();[...sfondi.values(),...MOS.tavole.valu
 function pgRimappa(rec,mappa){const p=rec&&rec.pdf;if(!p||!Array.isArray(p.im)||!p.im.some(m=>m&&m.a))return;
   rec.pdf=Object.assign({},p,{im:p.im.map(m=>{if(!m||!m.a)return m;const q=Object.assign({},m),n=mappa.get(m.a);if(n)q.a=n;else if(q.t==='campo')delete q.a;return pgNorm(q)}).filter(Boolean)})}
 /* test hooks of the review (v0.131) */
-window.__gestoFIX={rimappa:(r,m)=>{pgRimappa(r,m);return r},nuovoFoglio:()=>{$('nuovoNome').value='Altro progetto';creaFoglio()},
+window.__gestoFIX={dxf:t=>{const R=convertiDxf(leggiDxf(t));return {n:R.add.length,bl:R.blocchi.length,sal:R.saltati,L:R.add.filter(e=>e.k==='linea').map(e=>Math.hypot(e.g.b[0]-e.g.a[0],e.g.b[1]-e.g.a[1]))}},vista:(r,s,ox,oy)=>{vrImposta(r);V.s=s;V.ox=ox;V.oy=oy;richiedi()},s2w:(x,y)=>s2w(x,y),schermo:()=>[V.W,V.H],
+  deviation:(A,B,l)=>deviation(A,B,l),rcComp:(mp,P)=>rcComp(mp,P),finSet:(id,p)=>finSet(id,p),scegliTutto:()=>{scegliTutto(false);return [...sel]},
+  affine:(id,sx,sy)=>{const e=MOS.cad.get(id);const n=affineE(e,[0,0],sx,sy);return n?cloneU(n):null},valoreScritto:t=>valoreScritto(t),puntoScritto:t=>puntoScritto(t),valoreEspr:(s,a)=>{try{return valoreEspr(s,a)}catch(e){return 'errore: '+e.message}},
+  espr:s=>{try{return espr(s,()=>null,1)}catch(e){return 'errore: '+e.message}},vrDaGradi:t=>vrDaGradi(t),pfMat:(T,H)=>{try{return pfMat(T,H)}catch(e){return 'errore'}},
+  dcSotto:id=>dcSotto(id).length,taratura:()=>taratura(),modelli:()=>{MOD=null;return modelli().length},nuovoFormato:(w,h)=>nuovoFormato(w,h,'Prova'),annulla:()=>annulla(),ripeti:()=>ripeti(),stile:(id,p)=>setStile(id,p),ts:()=>cloneU(foglio().ts),viste:()=>cloneU(foglio().viste),
+  tavSet:p=>tavSet(p),tav:()=>cloneU(tavAtt()),layer:id=>cloneU(layers.get(id)),modLayer:(id,p)=>modLayer(layers.get(id),p),
+  nuovoLayer:(id,nome)=>esegui({add:[{id,nome,_r:'layer',c:'k',o:99}],del:[]}),attivo:id=>{S.layerAtt=id},togliLayer:()=>togliLayer(),
+  tratto:(p,l)=>{const o={id:nuovoId('tratti'),p,c:'k',w:3,t:Date.now(),_r:'tratti'};if(l)o.l=l;esegui({add:[o],del:[]});return o.id},trattoDi:id=>cloneU(MOS.tratti.get(id)),
+  copiaT:id=>{const t=MOS.tratti.get(id),c=nuovoT(t,{},true);c.p[0]+=1000;return [c.p[0],t.p[0]]},rimappa:(r,m)=>{pgRimappa(r,m);return r},nuovoFoglio:()=>{$('nuovoNome').value='Altro progetto';creaFoglio()},
   togliDoc:d=>{const L=[...MOS.tavole.values()].filter(t=>t.pdf&&t.pdf.d===d);esegui({add:[],del:L})},
   valori:d=>[...MOS.tavole.values()].filter(t=>t.pdf&&t.pdf.d===d).map(t=>t.pdf.v||{})};
 
@@ -11840,7 +11862,7 @@ const P10=n=>10n**BigInt(n);
 function D(m,e){m=BigInt(m);e=e|0;while(e>0&&m%10n===0n){m/=10n;e--}return {m,e,D:1}}
 const isD=x=>x&&x.D===1;
 function dParse(s){s=String(s).trim();const g=/^([+-]?)(\d*)(?:\.(\d*))?(?:[eE]([+-]?\d+))?$/.exec(s);if(!g||(!g[2]&&!g[3]))return null;
-  let m=BigInt((g[2]||'0')+(g[3]||'')),e=(g[3]||'').length,x=+(g[4]||0);if(g[1]==='-')m=-m;
+  let m=BigInt((g[2]||'0')+(g[3]||'')),e=(g[3]||'').length,x=+(g[4]||0);if(!(Math.abs(x)<=1000))return null;if(g[1]==='-')m=-m;
   if(x>0){m*=P10(x)}else if(x<0){e+=-x}return D(m,e)}
 function dNum(f){if(!isFinite(f))return null;if(Number.isInteger(f)&&Math.abs(f)<9e15)return D(BigInt(f),0);return dParse(f.toPrecision(15))}
 const al=(a,b)=>{const e=Math.max(a.e,b.e);return [a.m*P10(e-a.e),b.m*P10(e-b.e),e]};
@@ -11982,8 +12004,10 @@ function valuta(tab,ref,ctx){ctx=ctx||{memo:new Map(),pila:new Set()};const k=ri
   else if(c.f!=null){if(ctx.pila.has(k))return E('ciclo');ctx.pila.add(k);
     try{v=calcola(parse(c.f.replace(/^=/,''),'neutro'),tab,ctx);if(Array.isArray(v))v=v.length?v[0]:null}catch(e){v=E('nome')}ctx.pila.delete(k)}
   ctx.memo.set(k,v);return v}
+/* v0.133 (Codex B05, B08): a number written inside a text: with a comma, or with dots grouping thousands, it is Italian; a single dot is the decimal point */
+function testoNum(s){s=String(s).trim();if(s.includes(',')||/^[+-]?\d{1,3}(\.\d{3}){2,}$/.test(s))return dParse(s.replace(/\./g,'').replace(',','.'));return dParse(s)}
 const num=v=>{if(v==null)return D(0,0);if(isD(v))return v;if(typeof v==='boolean')return D(v?1:0,0);if(isE(v))return v;
-  if(typeof v==='string'){const s=v.trim();if(s==='')return D(0,0);const d=dParse(s.replace(/\./g,'').replace(',','.'))||dParse(s);return d||E('val')}return E('val')};
+  if(typeof v==='string'){const s=v.trim();if(s==='')return D(0,0);const d=testoNum(s);return d||E('val')}return E('val')};
 function calcola(a,tab,ctx){const C=x=>calcola(x,tab,ctx);
   switch(a.k){
     case 'num':return a.v;case 'str':return a.v;case 'bool':return a.v;case 'par':return C(a.a);case 'err':return E('rif');
@@ -12017,7 +12041,7 @@ const daSeriale=n=>{const t=new Date(G0+Math.floor(n)*DAY);return {y:t.getUTCFul
 const MESI=['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
 /* a criterion of SUMIF, COUNTIF, AVERAGEIF: ">10", "<>0", "=Gres", "G*", or a value */
 function criterio(c){c=sc(c);if(isD(c))return v=>isD(v)&&dCmp(v,c)===0;if(typeof c==='boolean')return v=>v===c;
-  const s=String(c==null?'':c),g=/^(<=|>=|<>|<|>|=)?(.*)$/.exec(s),op=g[1]||'=',rest=g[2],n=dParse(rest.replace(/\./g,'').replace(',','.'))||dParse(rest);
+  const s=String(c==null?'':c),g=/^(<=|>=|<>|<|>|=)?(.*)$/.exec(s),op=g[1]||'=',rest=g[2],n=testoNum(rest);
   if(n&&rest!==''){return v=>{if(!isD(v))return op==='<>';const k=dCmp(v,n);return {'=':k===0,'<>':k!==0,'<':k<0,'>':k>0,'<=':k<=0,'>=':k>=0}[op]}}
   const re=new RegExp('^'+rest.replace(/[.+^${}()|[\]\\]/g,'\\$&').replace(/\*/g,'.*').replace(/\?/g,'.')+'$','i');
   return v=>{const t=v==null?'':isD(v)?testo(v):String(v);const m=re.test(t);return op==='<>'?!m:op==='='?m:false}}
@@ -12062,7 +12086,7 @@ function funzione2(f,args){const A=args;
     case 'UPPER':case 'LOWER':{const s=tx(A[0]);return isE(s)?s:f==='UPPER'?s.toUpperCase():s.toLowerCase()}
     case 'TRIM':{const s=tx(A[0]);return isE(s)?s:s.trim().replace(/ +/g,' ')}
     case 'SUBSTITUTE':{const s=tx(A[0]),o=tx(A[1]),n=tx(A[2]);for(const x of [s,o,n])if(isE(x))return x;if(!o)return s;
-      if(A.length>3){const k=intero(A[3]);if(isE(k))return k;let i=-1;for(let j=0;j<k;j++){i=s.indexOf(o,i+1);if(i<0)return s}return s.slice(0,i)+n+s.slice(i+o.length)}return s.split(o).join(n)}
+      if(A.length>3){const k=intero(A[3]);if(isE(k))return k;if(k<1)return E('val');let i=-1;for(let j=0;j<k;j++){i=s.indexOf(o,i+1);if(i<0)return s}return s.slice(0,i)+n+s.slice(i+o.length)}return s.split(o).join(n)}
     case 'FIND':{const o=tx(A[0]),s=tx(A[1]);if(isE(o))return o;if(isE(s))return s;const p=A.length>2?intero(A[2]):1;if(isE(p))return p;const i=s.indexOf(o,p-1);return i<0?E('val'):D(i+1,0)}
     case 'TEXT':{const v=sc(A[0]),fm=tx(A[1]);if(isE(v))return v;if(isE(fm))return fm;return formatta(isD(v)?v:(typeof v==='string'&&!isE(num(v))?num(v):v),formatoNeutro(fm))}
     case 'VALUE':{const v=sc(A[0]);if(isD(v))return v;const n=num(v);return isE(n)?E('val'):n}
@@ -12092,7 +12116,7 @@ function funzione2(f,args){const A=args;
         const cm=C.find(([n])=>n==='MATERIAL');
         L=L.map(o=>{const S=(o.LAYERS||[]).filter(q=>!cm||cm[1](q.m));return {area:o.AREA,per:o.PERIMETER,len:o.LENGTH,vol:o.AREA!=null&&S.length?o.AREA*S.reduce((a,q)=>a+q.s,0):null}})}
       if(!L)return E('rif');if(f==='COUNTOBJECTS')return D(L.length,0);if(!L.length)return D(0,0);const k=f==='AREA'?'area':f==='PERIMETER'?'per':f==='VOLUME'?'vol':'len';
-      let s=0,n=0;L.forEach(o=>{if(o[k]!=null&&isFinite(o[k])){s+=o[k];n++}});return n?dRound(dNum(s),9,''):E('val')}
+      let s=0,n=0;for(const o of L){const v=o[k];if(v==null)continue;if(!isFinite(v))return E('nd');s+=v;n++}return n?dRound(dNum(s),9,''):E('val')}
     case 'NETWORKDAYS':case 'WORKDAY':{const a=intero(A[0]),b=intero(A[1]);if(isE(a))return a;if(isE(b))return b;const fest=new Set();
       if(A.length>2)for(const q of lin(A[2])){if(isD(q))fest.add(Number(dInt(q).m))}
       const lav=n=>{const w=daSeriale(n).w;return w!==0&&w!==6&&!fest.has(n)};
@@ -12136,7 +12160,8 @@ function rinominaIn(f,da,a){try{const t=parse(f.replace(/^=/,''),'neutro');visit
 /* the table reshaped: cells, formulas, names, widths; returns a new table */
 function trasforma(tab,op){const M=mappa(op),o=JSON.parse(JSON.stringify(tab)),cel={},K=op.asse==='c'?'c':'r';
   const sorg=op.sposta?op.sposta:null,dentro=q=>sorg&&q.c>=sorg.c0&&q.c<=sorg.c1&&q.r>=sorg.r0&&q.r<=sorg.r1;
-  if(sorg){Object.keys(o.celle||{}).forEach(k=>{const q=rifParse(k);if(!dentro(q))cel[k]=o.celle[k]});
+  const dest=q=>sorg&&q.c>=sorg.c0+sorg.dc&&q.c<=sorg.c1+sorg.dc&&q.r>=sorg.r0+sorg.dr&&q.r<=sorg.r1+sorg.dr;
+  if(sorg){Object.keys(o.celle||{}).forEach(k=>{const q=rifParse(k);if(!dentro(q)&&!dest(q))cel[k]=o.celle[k]});
     Object.keys(o.celle||{}).forEach(k=>{const q=rifParse(k);if(dentro(q))cel[rifS({c:q.c+sorg.dc,r:q.r+sorg.dr})]=o.celle[k]})}
   else Object.keys(o.celle||{}).forEach(k=>{const q=M.uno(rifParse(k));if(q)cel[rifS({c:q.c,r:q.r})]=o.celle[k]});
   Object.values(cel).forEach(c=>{if(c.f!=null)c.f=trasla(c.f,op)});o.celle=cel;
@@ -12292,7 +12317,7 @@ function tbForma(op,dopo){const st=tbStato(),o=MOS.tabelle.get(st.id);if(!o)retu
   const r=TBM.trasforma(n,op);['celle','nomi','col','rig'].forEach(k=>{if(r[k]&&(k==='celle'||Object.keys(r[k]).length))n[k]=r[k];else if(k!=='celle')delete n[k]});
   const add=[n],del=[o];
   if(!op.sposta)MOS.tavole.forEach(t=>{if(!(t.cornici||[]).some(f=>f.tab===o.id))return;let ch=false;
-    const L=t.cornici.map(f=>{if(f.tab!==o.id)return f;const a=TBM.areaTrasf(f.area,op);if(!a||a===f.area)return f;ch=true;return Object.assign({},f,{area:a})});
+    const L=t.cornici.map(f=>{if(f.tab!==o.id)return f;const a=TBM.areaTrasf(f.area,op);if(a===f.area)return f;ch=true;return a?Object.assign({},f,{area:a}):null}).filter(Boolean);
     if(ch){const q=JSON.parse(JSON.stringify(corpo('tavole',t)));q.id=t.id;q._r='tavole';q.cornici=L;add.push(q);del.push(t)}});
   esegui({add,del});if(dopo)dopo();tbRendi();tbFuoco()}
 function tbInserisci(asse){const R=tbRange(),da=asse==='r'?R.r0:R.c0,n=asse==='r'?R.r1-R.r0+1:R.c1-R.c0+1;tbForma({asse,da,n})}
@@ -12524,18 +12549,36 @@ let tbIdx={v:-1,m:null};
 function tbIndice(){if(tbIdx.v===datiVer&&tbIdx.m)return tbIdx.m;const m=new Map();MOS.cad.forEach(e=>{if(e.bk)return;m.set(e.id,e);if(e.u)m.set(e.u,e)});tbIdx={v:datiVer,m};return m}
 function tbOggettoDi(q){return tbIndice().get(q)||tbIndice().get(String(q).toLowerCase())||null}
 function tbNomeE(e){if(e.nm)return String(e.nm).trim();if(e.k==='ins'){const b=MOS.blocchi.get(e.g&&e.g.b);if(b&&b.nome)return String(b.nome).trim()}return ''}
-function tbMisura(e){const o={id:e.id},C=compDi(e);
-  try{if(chiusa(e)){const c=contorno(e);if(c&&c.length>=6)o.area=areaPoly(c)/1e6}}catch(x){}
-  try{if(MODIFICABILI.has(e.k)){const L=percorso(e).L/1000;o.len=L;if(chiusa(e))o.per=L}}catch(x){}
+/* v0.133 (Codex B11, D01): measures of the geometry itself, not of its drawing. Circles and ellipses by formula; segments and arcs
+   exactly; Bézier pieces by Gauss-Legendre quadrature, exact for the area of a cubic and within 1e-12 for its length. Area by Green. */
+const GL8=[[-0.9602898564975363,0.1012285362903763],[-0.7966664774136267,0.2223810344533745],[-0.5255324099163290,0.3137066458778873],[-0.1834346424956498,0.3626837833783620],
+  [0.1834346424956498,0.3626837833783620],[0.5255324099163290,0.3137066458778873],[0.7966664774136267,0.2223810344533745],[0.9602898564975363,0.1012285362903763]];
+function integra(f,a,b,n){let s=0;const h=(b-a)/n;for(let i=0;i<n;i++){const m=a+h*(i+0.5);for(const [x,w] of GL8)s+=w*f(m+x*h/2)}return s*h/2}
+const bezP=(q,t)=>{const u=1-t;return [u*u*u*q[0]+3*u*u*t*q[2]+3*u*t*t*q[4]+t*t*t*q[6],u*u*u*q[1]+3*u*u*t*q[3]+3*u*t*t*q[5]+t*t*t*q[7]]};
+const bezD=(q,t)=>{const u=1-t;return [3*(u*u*(q[2]-q[0])+2*u*t*(q[4]-q[2])+t*t*(q[6]-q[4])),3*(u*u*(q[3]-q[1])+2*u*t*(q[5]-q[3])+t*t*(q[7]-q[5]))]};
+function misuraEsatta(e){const g=e.g;
+  if(e.k==='cerchio')return {A:Math.PI*g.r*g.r,L:2*Math.PI*g.r};
+  if(e.k==='ellisse'){const a0=g.a0==null?0:g.a0,a1=g.a0==null?2*Math.PI:g.a1;let sw=a1-a0;if(g.a0!=null)sw=((sw%(2*Math.PI))+2*Math.PI)%(2*Math.PI)||2*Math.PI;
+    const L=integra(t=>Math.hypot(g.rx*Math.sin(t),g.ry*Math.cos(t)),a0,a0+sw,64);return {A:g.a0==null?Math.PI*g.rx*g.ry:null,L}}
+  const P=pezziE(e);if(!P.length)return null;let G=0,L=0,ini=null,fin=null;
+  for(const z of P){if(z.k==='s'){G+=z.a[0]*z.b[1]-z.b[0]*z.a[1];L+=Math.hypot(z.b[0]-z.a[0],z.b[1]-z.a[1])}
+    else if(z.k==='a'){const a1=z.a0+z.sw;G+=z.r*z.r*z.sw+z.c[0]*z.r*(Math.sin(a1)-Math.sin(z.a0))-z.c[1]*z.r*(Math.cos(a1)-Math.cos(z.a0));L+=Math.abs(z.sw)*z.r}
+    else if(z.k==='b'){G+=integra(t=>{const p=bezP(z.q,t),d=bezD(z.q,t);return p[0]*d[1]-p[1]*d[0]},0,1,1);L+=integra(t=>Math.hypot(...bezD(z.q,t)),0,1,16)}
+    const s=inizioZ(z),f=fineZ(z);if(!ini)ini=s;fin=f}
+  if(chiusa(e)&&ini&&fin)G+=fin[0]*ini[1]-ini[0]*fin[1];return {A:chiusa(e)?Math.abs(G)/2:null,L}}
+function tbMisura(e){const o={id:e.id},C=compDi(e);let M=null;try{M=misuraEsatta(e)}catch(x){}
+  if(chiusa(e))o.area=M&&isFinite(M.A)?M.A/1e6:NaN;
+  if(MODIFICABILI.has(e.k)){o.len=M&&isFinite(M.L)?M.L/1000:NaN;if(chiusa(e))o.per=o.len}
   if(o.area!=null&&C.sp)o.vol=o.area*C.sp;return o}
 function tbProprieta(e){const m=tbMisura(e),o={NAME:tbNomeE(e),TYPE:[e.k,NOMI_K[e.k]||e.k],LAYER:lyDi(e.l||'generale').nome||'',
   COLLECTION:(e.col&&MOS.collezioni.get(e.col)&&MOS.collezioni.get(e.col).nome)||'',TAG:Array.isArray(e.tg)?e.tg:[],MATERIAL:[],AREA:m.area,PERIMETER:m.per,LENGTH:m.len};
   {const C=compDi(e);o.MATERIAL=C.mat;o.LAYERS=C.L;o.STRATIGRAPHY=C.sg;if(C.sp!=null)o.THICKNESS=C.sp}
   try{const b=bbE(e);if(isFinite(b.x0)&&b.x1>=b.x0){o.WIDTH=(b.x1-b.x0)/1000;o.DEPTH=(b.y1-b.y0)/1000}}catch(x){}return o}
 /* ID5: a name shared or absent shows with the last four signs of the identity, «Sedia·3f9a» */
-function tbSegno(e){const i=identita(e)||e.id;return (tbNomeE(e)||NOMI_K[e.k]||e.k)+'·'+i.slice(-4).toLowerCase()}
+function tbSegno(e){const i=(identita(e)||e.id).toLowerCase(),b=tbNomeE(e)||NOMI_K[e.k]||e.k,alt=[];MOS.cad.forEach(x=>{if(x!==e&&!x.bk&&(tbNomeE(x)||NOMI_K[x.k]||x.k)===b)alt.push((identita(x)||x.id).toLowerCase())});
+  let n=4;while(n<i.length&&alt.some(a=>a.endsWith(i.slice(-n))))n++;return b+'·'+i.slice(-n)}
 function tbConNome(n){const L=[];MOS.cad.forEach(e=>{if(!e.bk&&tbNomeE(e)===n)L.push(e)});return L}
-function tbDaSegno(q){const g=/^(.*)·([0-9A-Za-z]{4})$/.exec(q);if(!g)return null;const L=[];
+function tbDaSegno(q){const g=/^(.*)·([0-9A-Za-z-]{4,})$/.exec(q);if(!g)return null;const L=[];
   MOS.cad.forEach(e=>{if(e.bk)return;const i=(identita(e)||e.id).toLowerCase();if(i.endsWith(g[2].toLowerCase())&&(tbNomeE(e)||NOMI_K[e.k]||e.k)===g[1])L.push(e)});return L.length===1?L[0]:null}
 const tbIdAttesi=new Map();
 function tbAssicura(e){const i=identita(e);if(i)return i;if(tbIdAttesi.has(e.id))return tbIdAttesi.get(e.id);const u=uuid7();tbIdAttesi.set(e.id,u);
@@ -12675,7 +12718,7 @@ function sgAnteprima(o){const S=o.strati||[],sp=Math.max(1,sgSpessore(o.id)),W=4
   v.innerHTML=h;return v}
 /* ---- the detail on the plate (ST4): {id, tipo:'stratigrafia', sg, x, y, sc, w} in mm of paper ---- */
 function sgCornici(t){return (t&&!t.pdf&&Array.isArray(t.cornici)?t.cornici:[]).filter(f=>f&&f.tipo==='stratigrafia'&&MOS.stratigrafie.has(f.sg))}
-function sgGeo(fr){const o=MOS.stratigrafie.get(fr.sg),sc=+fr.sc||5,w=+fr.w||40;let y=fr.y;const B=(o.strati||[]).map(q=>{const h=Math.max(0.3,(+q.s||0)/sc),b={y,h,q};y+=h;return b});
+function sgGeo(fr){const o=MOS.stratigrafie.get(fr.sg),sc=+fr.sc||5,w=+fr.w||40;let y=fr.y;const B=(o.strati||[]).map(q=>{const h=(+q.s||0)/sc,b={y,h,q};y+=h;return b});
   /* labels: at the height of their layer, never closer than 3.6 mm */
   let ly=-1e9;B.forEach(b=>{b.ly=Math.max(b.y+b.h/2,ly+3.6);ly=b.ly});return {o,sc,w,B,H:y-fr.y,Hl:Math.max(y-fr.y,ly-fr.y+2)}}
 function sgPosa(id){const t=tavAtt();if(!t||t.pdf)return;const G=tavGeo(t),ax=G.ax0!=null?G.ax0:10,ay=G.ay0!=null?G.ay0:10,aw=G.aw||G.W-20,ah=G.ah||G.H-20;
